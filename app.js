@@ -290,28 +290,38 @@ function allMonths(){
  notesPage()
 }
 
-function notesPage(){
+function notesPage(expanded=false){
  const categories=new Set([...cats,...inc,...db.rows.filter(r=>r.space===space).map(r=>r.cat)])
  main.innerHTML=`<h1>Catatan</h1>
  <div class="row tabs">
  <button class="${filters.all?'':'active'}" onclick="go(1)">${label(month)}</button>
  <button id=allMonths class="${filters.all?'active':''}" onclick="allMonths()">Semua bulan</button></div>
- <section id=filters>
- <input id=query aria-label="Cari catatan" placeholder="Cari nominal, catatan atau kategori" inputmode="search">
+ <div id=filters><div class=searchBar>
+ <input type=search id=query aria-label="Cari catatan" placeholder="Cari catatan atau nominal" inputmode="search">
+ <button id=toggleFilters aria-controls=advanced aria-expanded="${expanded}" onclick="togglePanel()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Filter<span id=filterCount></span></button></div>
+ <section id=advanced ${expanded?'':'hidden'}>
  <label>Kategori<select id=categoryFilter><option value="">Semua kategori</option>${[...categories].map(c=>'<option>'+esc(c)+'</option>').join('')}</select></label>
  <div class=row><label>Dari<input id=from type=date min="1000-01-01" max="9999-12-31"></label><label>Sampai<input id=until type=date min="1000-01-01" max="9999-12-31"></label></div>
- <button class=link onclick="go(1)">Reset ke bulan pilihan</button></section>
+ <button class=link onclick="go(1)">Reset filter</button><button class=cta onclick="togglePanel()">Selesai</button></section></div>
  <div id=results aria-live=polite></div>`
  for(const input of document.querySelectorAll('#filters input,#filters select')){
   input.value=filters[input.id]||''
   input.oninput=()=>{filters[input.id]=input.value
-   if(filters.all&&input.type==='date'){filters.all=false;notesPage();return}
+   if(filters.all&&input.type==='date'){filters.all=false;notesPage(true);return}
    searchRows()}
  }
  searchRows()
 }
+function togglePanel(){
+ const panel=$('#advanced')
+ panel.hidden=!panel.hidden
+ $('#toggleFilters').setAttribute('aria-expanded',String(!panel.hidden))
+}
 function searchRows(){
  const {query='',categoryFilter='',from='',until=''}=filters
+ const count=Number(!!categoryFilter)+Number(!!(from||until))
+ $('#filterCount').textContent=count?' · '+count:''
+ $('#toggleFilters').classList.toggle('active',count>0)
  let first=from||month+'-01',last=until||month+'-'+dayOf(month,31)
  if(from&&!until&&from>last)last=from.slice(0,7)+'-'+dayOf(from.slice(0,7),31)
  if(until&&!from&&until<first)first=until.slice(0,7)+'-01'
@@ -337,7 +347,7 @@ function searchRows(){
  const other=filters.all?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
  const scope=filters.all?'Semua bulan':first+' – '+last
  results.innerHTML='<small>'+scope+' · '+found.length+' catatan</small>'+
-  (other?'<button class="wide" onclick="allMonths()">'+other+' catatan di luar periode · Lihat semua →</button>':'')+
+  (other?'<button class="link otherMonths" onclick="allMonths()">'+other+' catatan di luar periode · Lihat semua →</button>':'')+
   (found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
 }
 try{

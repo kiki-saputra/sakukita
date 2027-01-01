@@ -154,7 +154,7 @@ $('dialog form').onsubmit=e=>{
 }
 function profile(){pop('Profil','<input id=aliasLabel maxlength=24 value="'+esc(db.name)+'" name="sk-aliasLabel" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#aliasLabel').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi',`<button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
+function settings(){pop('Preferensi',`<button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -464,6 +464,7 @@ function geminiDraft(data){
  const day=clean(data.date)
  return {amount:data.amount,shop:clean(data.shop),category:cats.includes(data.category)?data.category:'Belanja',
   date:validDate(day+'T12:00')?day:today,
+  items:items.map(i=>({name:clean(i.name),qty:clean(i.qty),total:i.total})),
   lines:items.map(i=>[clean(i.qty),clean(i.name)].filter(Boolean).join(' × ')+' · '+money(i.total)).join('\n'),
   mismatch:items.reduce((n,i)=>n+i.total,0)!==data.amount}
 }
@@ -478,13 +479,12 @@ function scanReceipt(){
  <input hidden type=file accept="image/*" id=gallery>
  <p role=status id=scanStatus>Periksa hasil sebelum menyimpan.</p>
  <button class="wide link" onclick="edit()">Isi manual</button>`)
- const status=$('#scanStatus'),reader=$('#reader')
+ const reader=$('#reader')
  const explain=()=>$('#privacy').textContent=reader?.value==='ai'
   ?'Foto yang kamu pilih akan dikirim melalui Supabase ke Google Gemini. Tutupi informasi sensitif dulu. Jika gagal, OCR lokal akan dicoba.'
   :'Foto diproses di perangkat.'+(online?'':' Gemini memerlukan internet dan login cloud.')
  if(reader)reader.onchange=explain
  explain()
- const active=()=>d.open&&status.isConnected
  for(const [button,input] of [['#shoot','#camera'],['#browse','#gallery']]){
   const field=$(input)
   $(button).onclick=()=>field.click()
@@ -492,11 +492,17 @@ function scanReceipt(){
    const file=field.files[0]
    if(!file)return
    field.value=''
-   status.classList.add('scanning')
-   $('#shoot').disabled=$('#browse').disabled=true
-   status.textContent='Menyiapkan foto…'
+   const key=cloud.scanKey()
+   const useAI=reader?.value==='ai'&&navigator.onLine&&!!key
+   if(useAI&&!scanConsent(key))askScan(key,ai=>readPhoto(file,ai,key))
+   else readPhoto(file,useAI,key)
+  }
+ }
+}
+async function readPhoto(file,useAI,key){
+   const status=scanProgress()
+   const active=()=>d.open&&status.isConnected
    let worker,draft,text='',source='OCR lokal'
-   if(reader)reader.disabled=true
    try{
     const photo=await createImageBitmap(file)
     const canvas=document.createElement('canvas')
@@ -509,12 +515,13 @@ function scanReceipt(){
     ctx.drawImage(photo,0,0,canvas.width,canvas.height)
     photo.close()
     if(!active())return
-    if(reader?.value==='ai'&&navigator.onLine){
+    if(useAI&&navigator.onLine&&key===cloud.scanKey()){
      status.textContent='Gemini sedang membaca struk…'
      try{
       const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9))
       if(!active())return
       if(!image)throw Error('IMAGE')
+      if(key!==cloud.scanKey())throw Error('LOGIN')
       draft=geminiDraft(await cloud.scan(image))
       source='Gemini'
       text=draft.lines
@@ -544,28 +551,13 @@ function scanReceipt(){
      if(!text.trim())throw Error()
      draft=receiptDraft(text)
     }
-    edit()
-    setRupiah($('#amt'),draft.amount||'')
-    $('#note').value=draft.shop
-    $('#when').value=draft.date+iso(new Date()).slice(10,16)
-    choose(cats.indexOf(draft.category))
-    $('dialog form').insertAdjacentHTML('afterbegin',`<div class=scanHint><b>${esc(source)}</b><br>${draft.mismatch?"Rincian tidak cocok dengan total. ":""}${draft.amount?'Periksa nominal, toko, kategori dan tanggal.':'Total belum terbaca. Isi nominal dan periksa tanggal.'} Bila tanggal tidak terbaca, dipakai hari ini.<details><summary>Lihat rincian struk</summary><pre>${esc(text)}</pre></details><button type=button class=wide id=splitScan>Bagi tagihan</button></div>`)
-    $('#splitScan').onclick=()=>{
-     const amount=rupiahValue($('#amt'))
-     if(!amount||amount>maxRupiah)return alert('Periksa total dahulu.')
-     split()
-     setRupiah($('#total'),amount)
-     d.oninput()
-     if(text)$('#share').insertAdjacentHTML('afterend','<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</pre>')
-    }
+    if(active())reviewScan(draft,source,text)
    }catch{
-    if(active())status.textContent=source+'. Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
+    if(active()){
+     status.textContent=source+'. Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
+     $('.paperScan').hidden=true
+    }
    }finally{
-    status.classList.remove('scanning')
-    if(reader)reader.disabled=false
     if(worker)worker.terminate()
-    if(active())$('#shoot').disabled=$('#browse').disabled=false
    }
-  }
- }
 }

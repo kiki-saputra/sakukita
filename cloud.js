@@ -226,5 +226,8 @@ const cloud = (() => {
   if(!canScan())throw Error('LOGIN')
   return data
  }
- return {canScan,scan,status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}
+ function scanKey(){
+  return user&&unchanged()&&(!account||user.id===account)?'saku.scan.v1.'+config.url+'#'+user.id:null
+ }
+ return {scanKey,canScan,scan,status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}
 })()

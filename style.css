@@ -359,3 +359,38 @@ dialog,html:has(dialog[open]),body:has(dialog[open]){overscroll-behavior-y:none}
 #deviceGate h2{margin:6px 0 12px}
 #deviceGate form .cta{display:none}
 #deviceGate [role=status]{min-height:20px}
+
+/* Smart Scan */
+dialog:has(.smart){padding:0 16px 16px}
+dialog:has(.smart)>header{padding:16px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+dialog:has(.smart) h2,.smart h3,.rsBottom strong{font:24px Rapor,Georgia,serif;margin:0}
+.smart input,.smart select{color:var(--ink);font-size:16px}
+.smart input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);vertical-align:middle;margin:9px 4px 9px 0}
+.smart label:has(input[type=checkbox]){color:var(--ink);font-size:14px}
+.smart .row>label{min-width:0;flex:1}
+.smart small{margin:5px 0 10px}
+.smart .scanSource{color:var(--blue);font-size:14px}
+.smart details{margin:12px 0;border-block:1px solid var(--line);padding:12px 0}
+.smart pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.smart summary{cursor:pointer}
+.loadingScan{text-align:center;padding-top:8px}
+.paperScan,.slip{width:min(100%,284px);background:linear-gradient(115deg,#fff6dd,#ffe7b0);color:#382c26;margin:12px auto 20px;padding:19px 17px 24px;text-align:center;font:13px/1.65 monospace;position:relative;overflow-wrap:anywhere;border-radius:6px 6px 0 0;mask:radial-gradient(6px at bottom,transparent 90%,black) bottom/12px 100% repeat-x}
+.slip strong{font:bold 17px Georgia,serif}
+#slipLines{border-block:1px dashed #9876;padding:7px 0;margin:7px 0;font-size:12px}
+#slipLines .row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:left}
+.paperScan{width:150px;letter-spacing:3px;font-size:15px;margin:32px auto;color:#765636}
+.paperScan:after{content:"";position:absolute;left:0;right:0;top:45%;height:3px;background:#3274cf;box-shadow:0 0 12px 3px #72b2ff}
+@media(prefers-reduced-motion:no-preference){.paperScan:after{animation:readSlip 1.6s ease-in-out infinite alternate}}
+@keyframes readSlip{from{top:8%}to{top:90%}}
+.rsItem{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;border-bottom:1px solid var(--line);padding:10px 0}
+.rsItem input,.rsItem select{padding:9px;margin:2px 0;border-radius:9px;font-size:14px}
+.rsItem input[data-rp]{text-align:right;font-weight:bold}
+.rsItem small{flex:1 0 23%;overflow-wrap:anywhere}
+.rsItem:has(:disabled:not([hidden])) input:disabled{opacity:.55}
+#rsDiff{color:var(--blue);font-size:14px}
+.rsBottom{position:sticky;bottom:-16px;background:var(--bg);border-top:1px solid var(--line);padding:9px 0 max(6px,env(safe-area-inset-bottom));z-index:2}
+.rsBottom strong{font-size:20px;overflow-wrap:anywhere}
+.rsBottom button{margin:5px 0}
+.rsBottom button:disabled{opacity:.5}
+.smart .row>strong,.slip .row>b,.rsBottom .row>small{flex:0 1 auto}
+.smart .row:has(>strong),.slip .row{justify-content:space-between}

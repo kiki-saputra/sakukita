@@ -17,7 +17,7 @@ let budget=budgetPanel(a,limit,out)
 if(page===0)main.innerHTML=`<br><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em><h1>Halo, <i>${esc(db.name)}.</i></h1><section class=center><em>Sudah keluar · ${label(month)}</em> <button class=link onclick="db.hide=!db.hide;save()">◉</button><div class=big onclick="distribution()">${db.hide?'••••':money(out)} <small>Rincian kategori ⌄</small></div><hr>${budget}</section><div class=row><button class="feature yellow" onclick="edit()">✎<b>Catat cepat</b>Isi manual &nbsp; →</button><button class="feature purple" onclick="split()">▤<b>Split bill</b>Bagi rata &nbsp; →</button></div><section><h2>Arus kas</h2><small>Pengeluaran · ${['akumulasi per hari','per hari','per 7 hari','6 bulan terakhir'][mode]}</small><br>${tabs(['Bulan ini','Harian','Mingguan','Bulanan'],mode,'trend')}${values.some(Boolean)?'<div class=bars>'+values.map(v=>'<div title="'+money(v)+'" style="height:'+100*v/Math.max(...values)+'%"></div>').join('')+'</div><small>Puncak '+money(Math.max(...values))+'</small>':'<p class=center>Belum ada data buat tren.</p>'}</section><em>${month===today.slice(0,7)?'Hari ini':'Bulan pilihan'}</em>${list(month===today.slice(0,7)?a.filter(r=>r.date.startsWith(today)):a)}`
 if(page===1){main.innerHTML='<h1>Catatan</h1><input placeholder="Cari catatan atau kategori" oninput="searchRows(this.value)"><div id=results></div>';searchRows('')}
 if(page===4)main.innerHTML=tabs(['Semua','Pengeluaran','Pemasukan'],filter,'stats')+`<section class=paper><h1>Rapor ${label(month)}</h1><small>${a.length} catatan</small><hr><div class=center>${filter===2?'Pemasukan':'Pengeluaran'}<div class=big>${money(filter===2?income:out)}</div></div><hr>${filter?'':'Pemasukan '+money(income)+'<br>Selisih '+money(income-out)}</section>${breakdown(filter===2?1:0)}<section><h2>Bulan ini vs bulan lalu</h2>Pengeluaran bulan lalu · ${money(prev)}<p>Perubahan ${money(out-prev)}</p></section><section><h2>Perkiraan 3 bulan</h2><h2>${money(prev*3)}</h2><small>Jika tiap bulan sama dengan bulan lalu.</small></section>`
-if(page===5)main.innerHTML=`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo dompet saat ini</em><div class=big>${money(db.wallet[space]+sum(rows(''),1)-sum(rows('')))}</div><button class=cta onclick="wallet()">Atur saldo awal</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section><section><h2>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
+if(page===5)main.innerHTML=`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo dompet saat ini</em><div class=big>${money(db.wallet[space]+sum(rows(''),1)-sum(rows('')))}</div><button class=cta onclick="wallet()">Atur saldo awal</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
 }
 function searchRows(q){$('#results').innerHTML=list(rows().filter(r=>(r.note+r.cat).toLowerCase().includes(q.toLowerCase())))}
 function trend(i){mode=i;render()}
@@ -89,7 +89,7 @@ const spaceOK=n=>n===0||n===1
 const collection=(xs,test)=>Array.isArray(xs)&&xs.every(x=>object(x)&&positive(x.id)&&test(x))&&new Set(xs.map(x=>x.id)).size===xs.length
 const limitsOK=x=>object(x)&&Object.entries(x).every(([k,v])=>validKey(k)&&Number.isSafeInteger(v)&&v>=0)
 function validData(x){
- return object(x)&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
+ return object(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&Number.isSafeInteger(g.saved)&&g.saved>=0))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
  Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&(!("categories" in x)||object(x.categories)&&Object.entries(x.categories).every(([c,v])=>cats.includes(c)&&limitsOK(v)))&&
  collection(x.rows,r=>repeatOK(r)&&['payment','occurrence'].every(k=>!(k in r)||validRef(r[k]))&&spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
  collection(x.bills,b=>repeatOK(b)&&typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')
@@ -212,6 +212,37 @@ function budgetEdit(){
   e.preventDefault()
   const table=sel.value?((db.categories??={})[sel.value]??={}):db.limits
   table[key()]=+$('#cap').value
+  d.close();save()
+ }
+}
+function goalsPanel(){
+ return `<section><h2>Target tabungan</h2>
+ <small>Progres dicatat manual dan tidak mengubah saldo dompet.</small>
+ ${(db.goals||[]).filter(g=>g.space===space).map(g=>`
+ <hr><b>${esc(g.name)}</b> · ${g.saved>=g.target?'Tercapai ✓':Math.floor(g.saved/g.target*100)+'%'}
+ <progress max="${g.target}" value="${g.saved}"></progress>
+ <small>${money(g.saved)} dari ${money(g.target)}</small>
+ <button class=link onclick="goalEdit(${g.id})">Perbarui progres</button>`).join('')}
+ <button class="wide cta" onclick="goalEdit()">＋ Tambah target</button></section>`
+}
+function goalEdit(id){
+ const goal=db.goals?.find(g=>g.id===id)
+ pop('Target tabungan',`<form>
+ <label>Nama target<input required maxlength=80 pattern=".*[^ ].*" value="${esc(goal?.name||'')}"></label>
+ <label>Target rupiah<input type=number required min=1 max=999999999999 value="${goal?.target||''}"></label>
+ <label>Total terkumpul<input type=number required min=0 max=999999999999 value="${goal?.saved||0}"></label>
+ <button class="wide cta">Simpan</button></form>
+ ${goal?'<button class=wide id=delGoal>Hapus target</button>':''}`)
+ if(goal)$('#delGoal').onclick=()=>{
+  if(!confirm('Hapus target beserta progresnya?'))return
+  db.goals=db.goals.filter(g=>g.id!==id);d.close();save()
+ }
+ $('form').onsubmit=e=>{
+  e.preventDefault()
+  const f=e.target
+  const data={id:id||uid(),space,name:f[0].value.trim(),target:+f[1].value,saved:+f[2].value}
+  if(goal)Object.assign(goal,data)
+  else (db.goals??=[]).push(data)
   d.close();save()
  }
 }

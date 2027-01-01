@@ -1,4 +1,4 @@
-const cacheName = 'sakukita-shell-v7'
+const cacheName = 'sakukita-shell-v8'
 const assets = ['./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
 const root = self.registration.scope
 const urls = assets.map(path => new URL(path, root).href)

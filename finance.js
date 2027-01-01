@@ -1,6 +1,7 @@
 const accents={Biru:'#81b6f1',Mint:'#75d9b3',Lavender:'#c3a6ff',Persik:'#ffb28b',Emas:'#ffd468'}
 function styleApp(){
  const light=db.theme==='system'?matchMedia('(prefers-color-scheme: light)').matches:!!db.light
+ document.body.dataset.palette=db.palette||'default'
  document.body.classList.toggle('light',light)
  const color=accents[db.accent]||accents.Biru
  document.body.style.setProperty('--blue',color)
@@ -10,12 +11,19 @@ function styleApp(){
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(db.theme==='system')styleApp()})
 function appearance(){
  const current=db.theme==='system'?'system':db.light?'light':'dark'
- pop('Tema dan warna',`<form><label>Tampilan<select id=theme>
+ pop('Tema dan warna',`<div class=palettes>${['Midnight','Latte','Lavender','Ocean'].map((n,i)=>'<button data-preset="'+i+'">'+n+'</button>').join('')}</div><form><label>Tampilan<select id=theme>
  ${[['dark','Gelap'],['light','Terang'],['system','Ikuti perangkat']].map(([k,n])=>`<option value="${k}" ${k===current?'selected':''}>${n}</option>`).join('')}</select></label>
  <h3>Warna aksen</h3><div class=swatches>${Object.entries(accents).map(([k,v])=>`<label><input type=radio name=tint value="${k}" style="background:${v}" ${k===(db.accent||'Biru')?'checked':''}>${k}</label>`).join('')}</div>
  <button class="wide cta">Terapkan</button></form>`)
+ d.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.preset
+  db.palette=b.textContent;db.light=i===1;db.theme=db.light?'light':'dark'
+  db.accent=['Biru','Persik','Lavender','Mint'][i]
+  d.close();save()
+ })
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
+  delete db.palette
   db.theme=$('#theme').value
   db.light=db.theme==='light'
   db.accent=$('input[name=tint]:checked').value

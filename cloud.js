@@ -116,7 +116,7 @@ const cloud = (() => {
  }
  async function connect(){
   if(!user||busy||account||!unchanged())return
-  busy=true
+  busy=true;document.body.classList.add('syncBusy')
   try{
    const id=user.id, target=config.url+'#'+id, copyKey='saku.copy.'+target
    const server=await remote(id)
@@ -131,13 +131,13 @@ const cloud = (() => {
    localStorage.setItem(activeKey,target)
    location.replace(redirect())
   }catch{report('Belum terhubung. Periksa SQL, izin dan kapasitas penyimpanan.')}
-  finally{busy=false}
+  finally{busy=false;document.body.classList.remove('syncBusy')}
  }
  async function sync(){
   if(!account||busy||!unchanged())return
   if(!navigator.onLine)return report('Offline · data di perangkat')
   if(user?.id!==account)return report('Sinkronisasi dijeda · masuk kembali')
-  busy=true
+  busy=true;document.body.classList.add('syncBusy')
   try{
    const before=localStorage.getItem(key),local=JSON.parse(before)
    const same=()=>unchanged()&&user?.id===account&&before===localStorage.getItem(key)
@@ -171,7 +171,7 @@ const cloud = (() => {
    }
    report('Tersinkron · '+new Date().toLocaleTimeString('id-ID'))
   }catch{report('Belum tersinkron · coba lagi saat online atau cek konfigurasi')}
-  finally{busy=false}
+  finally{busy=false;document.body.classList.remove('syncBusy')}
  }
  function refresh(allowMenu=false){
   if(!unchanged()||(d.open&&!allowMenu))return
@@ -215,7 +215,7 @@ const cloud = (() => {
  async function scan(image,signal){
   if(!canScan())throw Error()
   const {data,error}=await client.functions.invoke('scan-receipt',{
-   body:image,headers:{'Content-Type':'image/jpeg'},signal
+   body:image,headers:{'Content-Type':image?.task?'application/json':'image/jpeg'},signal
   })
   if(error){
    const response=error.context

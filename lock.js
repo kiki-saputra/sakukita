@@ -212,7 +212,14 @@ const appLock=(()=>{
   version++
   pending=false
   if(gate){gate.close();gate.remove();gate=null}
-  if(dirty){dirty=false;render()}
+  if(dirty){
+   dirty=false
+   try{render()}catch(error){
+    console.error(error)
+    page=0;month=today.slice(0,7);filters={}
+    render()
+   }
+  }
   cover(!!config&&document.hidden)
   dispatchEvent(new Event('saku-unlocked'))
  }

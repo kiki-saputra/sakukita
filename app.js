@@ -1,3 +1,76 @@
+// Keep the last deletion reversible only while the account and snapshot are unchanged.
+const polish=(()=>{
+ let timer
+ function buzz(ms=12){
+  try{if(!document.hidden&&motionAllowed())navigator.vibrate?.(ms)}catch{}
+ }
+ function dismiss(){
+  clearTimeout(timer)
+  document.getElementById('undoNotice')?.remove()
+ }
+ function deleted(before,count){
+  dismiss()
+  const after=stored,account=localStorage.getItem('saku.active')
+  const notice=document.createElement('aside')
+  notice.id='undoNotice'
+  notice.setAttribute('role','status')
+  notice.innerHTML=count+' catatan dihapus <button>Urungkan</button>'
+  document.body.append(notice)
+  buzz([20,40,20])
+  timer=setTimeout(dismiss,10000)
+  notice.querySelector('button').onclick=()=>{
+   if(appLock.locked||stored!==after||cloud.data()!==after||account!==localStorage.getItem('saku.active')){
+    notice.textContent='Data sudah berubah. Urungkan dibatalkan.'
+    return
+   }
+   dismiss()
+   db=JSON.parse(before)
+   if(persist())render()
+  }
+ }
+ function search(query){
+  const raw=query.trim().toLowerCase()
+  const pattern=/\b(hari ini|kemarin|minggu (?:ini|lalu)|bulan (?:ini|lalu))\b/
+  const match=raw.match(pattern)
+  if(!match)return {term:raw}
+  const start=new Date(today+'T12:00'),end=new Date(start)
+  if(match[0]==='kemarin'){
+   start.setDate(start.getDate()-1);end.setTime(start.getTime())
+  }else if(match[0].startsWith('minggu')){
+   start.setDate(start.getDate()-(start.getDay()+6)%7-(match[0].endsWith('lalu')?7:0))
+   end.setTime(start.getTime());end.setDate(start.getDate()+6)
+  }else if(match[0].startsWith('bulan')){
+   start.setDate(1)
+   if(match[0].endsWith('lalu'))start.setMonth(start.getMonth()-1)
+   end.setTime(start.getTime());end.setMonth(end.getMonth()+1,0)
+  }
+  return {term:raw.replace(pattern,'').trim(),first:iso(start).slice(0,10),last:iso(end).slice(0,10)}
+ }
+ function advice(){
+  if(db.hide)return ''
+  const past=[1,2,3].map(i=>rows(offset(-i)).filter(r=>!r.kind))
+  const now=rows().filter(r=>!r.kind&&r.date.slice(0,10)<=today)
+  const average=Math.round(past.reduce((n,a)=>n+sum(a),0)/3)
+  const lines=[]
+  if(past.every(a=>a.length)){
+   lines.push('Usulan budget <b>'+money(average)+'</b> dari rata-rata pengeluaran tiga bulan sebelumnya.')
+   if(sum(now)>average*1.3)lines.push('Pengeluaran sudah '+reportPercent((sum(now)/average-1)*100)+' di atas rata-rata bulanan.')
+  }
+  const key=r=>r.note.trim().toLowerCase()
+  const known=new Set([...now,...bills().map(b=>({note:b.name}))].map(key))
+  for(const r of past[0]){
+   if(!key(r)||known.has(key(r))||r.repeat||r.virtual||r.payment||r.occurrence)continue
+   const repeated=past.slice(1).every(list=>list.some(x=>key(x)===key(r)&&Math.abs(x.amount-r.amount)<=r.amount*.1&&Math.abs(+x.date.slice(8,10)- +r.date.slice(8,10))<=3))
+   if(repeated){
+    known.add(key(r))
+    lines.push('Kemungkinan tagihan sekitar tanggal '+dayOf(month,+r.date.slice(8,10))+' · '+esc(r.note.slice(0,48))+' · '+money(r.amount))
+   }
+   if(lines.length>=4)break
+  }
+  return lines.length?'<section class=signals><em>POLA TIGA BULAN</em>'+lines.map(line=>'<p>'+line+'</p>').join('')+'<button class=link onclick="budgetEdit()">Atur budget ›</button></section>':''
+ }
+ return {buzz,deleted,dismiss,search,advice}
+})()
 
 const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>(Math.round(n)<0?'−Rp ':'Rp ')+Math.abs(Math.round(n)).toLocaleString('id-ID'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),iso=t=>new Date(t-t.getTimezoneOffset()*60000).toISOString()
 const dateLabel=date=>new Date(date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
@@ -23,6 +96,7 @@ function persist(){
   const next=JSON.stringify(db)
   cloud.write(next)
   stored=next
+  polish.dismiss();polish.buzz()
   return true
  }catch{
   db=JSON.parse(stored||initialData)
@@ -73,6 +147,7 @@ let a=rows(),out=sum(a),limit=inherited(db.limits)
 let budget=page===5?budgetPanel(a,limit,out):''
 if(page===0){
  main.innerHTML=homePage(a,out,limit)
+ try{$('#studioHome').innerHTML=studio.home()+polish.advice()}catch(error){console.error(error)}
  const slot=$('#flowSlot')
  if(slot){
   try{
@@ -86,7 +161,10 @@ if(page===0){
  }
 }
 if(page===1)notesPage()
-if(page===4)main.innerHTML=statisticsPage(a)
+if(page===4){
+ main.innerHTML=statisticsPage(a)
+ try{main.insertAdjacentHTML('beforeend',studio.heat(a))}catch(error){console.error(error)}
+}
 if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+(salaryTab?salaryScreen():`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(today)}</em><div class="big walletTotal">${money(totalOpening()+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
  <button class="wide" onclick="walletHistory()">Rincian saldo</button></div>${pocketPanel()}${loanPanel()}<section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2 id=calendar>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${Array.from({length:Number(dayOf(month,31))},(_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`)
  if(page===0||page===5&&!salaryTab)main.insertAdjacentHTML('afterbegin','<div id="reminders">'+reminders()+'</div>')
@@ -96,14 +174,14 @@ if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"sho
  if(motionAllowed()){
   if(lastPage!==page){
    main.getAnimations().forEach(a=>a.cancel())
-   main.animate([{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:190,easing})
+   main.animate([{opacity:.4,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing})
    if(oldTab!=null){
     const delta=oldTab-current.getBoundingClientRect().left
     current.style.setProperty('--start',delta+'px')
     current.classList.add('moving')
    }
   }else if(amount&&amount.textContent!==oldAmount){
-   amount.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:190,easing})
+   amount.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing})
   }
  }
  lastPage=page
@@ -115,7 +193,7 @@ function distribution(){pop('Habisnya ke mana?',breakdown(0))}
 function number(title,n,fn){pop(title,'<form><input type=text inputmode="numeric" data-rp required data-min=0 value="'+n+'" name="sk-app1" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide">Simpan</button></form>');$('dialog form').onsubmit=e=>{e.preventDefault();fn(rupiahValue(e.target[0]));d.close();save()}}
 function wallet(){number('Saldo awal Tunai',db.wallet[space],v=>db.wallet[space]=v)}
 function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=text inputmode="numeric" data-rp data-min=1 name="sk-total" autocomplete="off" spellcheck="false" autocorrect="off"></label><label>Jumlah orang<input id=count type=number value=2 min=1 name="sk-count" autocomplete="off" spellcheck="false" autocorrect="off"></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=rupiahValue($('#total'));$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
-function add(){pop('Mau catat apa?','<button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
+function add(){pop('Mau catat apa?','<button class=wide onclick="studio.input()">✦ Catat cepat · teks & suara</button><button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
 function choose(i,expanded=false){
  cat=i
  const options=kind?inc:cats
@@ -192,7 +270,7 @@ const spaceOK=n=>n===0||n===1
 const collection=(xs,test)=>Array.isArray(xs)&&xs.every(x=>object(x)&&positive(x.id)&&test(x))&&new Set(xs.map(x=>x.id)).size===xs.length
 const limitsOK=x=>object(x)&&Object.entries(x).every(([k,v])=>validKey(k)&&Number.isSafeInteger(v)&&v>=0)
 function validData(x){
- return object(x)&&validPlans(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&Number.isSafeInteger(g.saved)&&g.saved>=0))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
+ return object(x)&&(!('payday' in x)||positive(x.payday)&&x.payday<=31)&&validPlans(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&Number.isSafeInteger(g.saved)&&g.saved>=0&&(!g.deposits||Array.isArray(g.deposits)&&g.deposits.every(s=>validDate(s+'T12:00')))))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
  Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&(!("categories" in x)||object(x.categories)&&Object.entries(x.categories).every(([c,v])=>cats.includes(c)&&limitsOK(v)))&&
  collection(x.rows,r=>repeatOK(r)&&['payment','occurrence'].every(k=>!(k in r)||validRef(r[k]))&&spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
  collection(x.bills,b=>(!('cat' in b)||cats.includes(b.cat))&&repeatOK(b)&&typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')&&validFinance(x)&&validTemplates(x)
@@ -246,9 +324,11 @@ function records(m){
 function erase(id,virtual){
  const r=db.rows.find(x=>x.id===id)
  if(!confirm(!virtual&&r.repeat?'Hapus transaksi awal dan seluruh pengulangan otomatisnya?':r.payment?'Hapus pengeluaran dan buka kembali tagihan?':'Hapus catatan bulan ini?'))return
+ const before=stored
  if(virtual||r.occurrence)(db.skips??=[]).push(virtual?id+'@'+virtual:r.occurrence)
  if(!virtual)db.rows=db.rows.filter(x=>x.id!==id)
- d.close();save()
+ d.close()
+ if(persist()){render();polish.deleted(before,1)}
 }
 function bills(){
  return db.bills.filter(b=>b.key===key()||b.repeat&&b.key[0]===String(space)&&b.key<key())
@@ -345,6 +425,7 @@ function goalEdit(id){
   e.preventDefault()
   const f=e.target
   const data={id:id||uid(),space,name:f[0].value.trim(),target:rupiahValue(f[1]),saved:rupiahValue(f[2])}
+  if(data.saved>(goal?.saved||0))data.deposits=[...new Set([...(goal?.deposits||[]),today])]
   if(goal)Object.assign(goal,data)
   else (db.goals??=[]).push(data)
   d.close();save()
@@ -398,7 +479,7 @@ function togglePanel(){
  const effect=panel.animate([
   {height:start+'px',opacity:start/height,overflow:'hidden'},
   {height:(opening?height:0)+'px',opacity:opening?1:0,overflow:'hidden'}
- ],{duration:190,easing})
+ ],{duration:240,easing})
  effect.onfinish=()=>{if(button.getAttribute('aria-expanded')==='false')panel.hidden=true}
 }
 function searchRows(){
@@ -415,13 +496,20 @@ function searchRows(){
   results.textContent='Periksa tanggal. Tanggal akhir harus sama atau setelah tanggal awal.'
   return
  }
- const term=query.trim().toLowerCase()
+ const smart=polish.search(query)
+ const term=smart.term
+ if(smart.first){
+  first=from&&from>smart.first?from:smart.first
+  last=until&&until<smart.last?until:smart.last
+ }
+ const all=filters.all&&!smart.first
  const nominal=/^(?:rp\s*)?[\d.,\s]+$/.test(term)?Number(term.replace(/\D/g,'')):null
+ const food=term==='makan'
  const matches=r=>(!flowKind||r.kind===Number(flowKind))&&(!categoryFilter||r.cat===categoryFilter)&&
-  (r.amount===nominal||(r.note+' '+r.cat).toLowerCase().includes(term))
+  (r.amount===nominal||food&&['Kafe & Resto','Pesan Antar'].includes(r.cat)||(r.note+' '+r.cat).toLowerCase().includes(term))
  const history=()=>rows('').concat(db.rows.filter(r=>r.space===space&&r.date.slice(0,10)>today))
- const found=filters.all?history().filter(matches):[]
- if(!filters.all){
+ const found=all?history().filter(matches):[]
+ if(!all){
   for(let m=first.slice(0,7);m<=last.slice(0,7);){
    found.push(...rows(m).filter(r=>r.date.slice(0,10)>=first&&r.date.slice(0,10)<=last&&matches(r)))
    if(m===last.slice(0,7))break
@@ -430,12 +518,12 @@ function searchRows(){
  }
  found.sort((a,b)=>b.date.localeCompare(a.date))
  if(!filters.grid)bulk.bind(found)
- const other=filters.all?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
- const scope=filters.all?'Semua bulan':first+' – '+last
- const scopeInfo=filters.all||count||term?`<small class=scopeInfo>${flowKind?(flowKind==='0'?'Pengeluaran':'Pemasukan')+' · ':''}${scope} · ${found.length} catatan</small>`:''
+ const other=all||smart.first?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
+ const scope=all?'Semua bulan':first+' – '+last
+ const scopeInfo=all||count||query?`<small class=scopeInfo>${flowKind?(flowKind==='0'?'Pengeluaran':'Pemasukan')+' · ':''}${scope} · ${found.length} catatan</small>`:''
  const outside=other?`<button class="link otherMonths" onclick="allMonths()">${other} catatan di luar periode · Lihat semua →</button>`:''
  results.innerHTML=scopeInfo+(!found.length||count||term?outside:'')+
-  (found.length?journalDays(found,filters.grid):'<p>Tidak ada catatan yang cocok.</p>')+
+  (found.length?journalDays(found,filters.grid):'<section class=emptyJournal><span aria-hidden=true>✎</span><h3>Tidak ada catatan yang cocok.</h3><button class=link onclick="go(1)">Reset pencarian</button></section>')+
   (found.length&&!count&&!term?outside:'')
 }
 try{
@@ -482,7 +570,7 @@ function geminiDraft(data){
  const day=clean(data.date)
  return {amount:data.amount,shop:clean(data.shop),category:cats.includes(data.category)?data.category:'Belanja',
   date:validDate(day+'T12:00')?day:today,
-  items:items.map(i=>({name:clean(i.name),qty:clean(i.qty),total:i.total})),
+  kind:data.kind===1?1:0,items:items.map(i=>({cat:clean(i.category),name:clean(i.name),qty:clean(i.qty),total:i.total})),
   lines:items.map(i=>[clean(i.qty),clean(i.name)].filter(Boolean).join(' × ')+' · '+money(i.total)).join('\n'),
   mismatch:items.reduce((n,i)=>n+i.total,0)!==data.amount}
 }
@@ -490,7 +578,7 @@ function scanReceipt(){
  const online=cloud.canScan()
  pop('Scan struk',`<div class=smart>
  <small>SMART SCAN · GOOGLE GEMINI</small>
- ${online?`<p>Pastikan seluruh struk terlihat dan tutupi informasi pribadi. Foto dikirim lewat Supabase ke Google Gemini.</p>
+ ${online?`<p>Pilih struk, bukti transfer atau tangkapan layar transaksi. Pastikan detail terlihat dan tutupi informasi pribadi. Foto dikirim lewat Supabase ke Google Gemini.</p>
  <button class="wide cta" id=shoot>Foto langsung</button>
  <input hidden type=file accept="image/*" capture="environment" id=camera>
  <button class=wide id=browse>Pilih dari galeri</button>

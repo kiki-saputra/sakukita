@@ -6,8 +6,8 @@ function dailyAverage(total,period){
  const divisor=period===today.slice(0,7)?Number(today.slice(8)):Number(dayOf(period,31))
  return Math.round(total/divisor)
 }
-function monthlyReport(entries){
- const k=Number(filter===2),title=k?'Pemasukan':'Pengeluaran'
+function monthlyReport(entries,k=Number(filter===2)){
+ const title=k?'Pemasukan':'Pengeluaran'
  const selected=entries.filter(r=>r.kind===k)
  const total=sum(selected,k),other=sum(entries,1-k)
  const last=offset(-1),previous=sum(rows(last),k)
@@ -64,7 +64,7 @@ function statisticsPage(entries){
  <section class=reportGroups>
   <div class=groupTitle><div><h2>Rincian <i>${subtitle}</i></h2>
    ${ranked.length?`<button onclick="reportEntries()">Semua ${ranked.length} kategori &nbsp;›</button>`:'<small>Belum ada '+subtitle+'.</small>'}</div>
-   <div class=groupRing style="background:${gradient?'conic-gradient('+gradient+')':'var(--line)'}" aria-hidden=true></div>
+   <button onclick="studio.ring(event)" aria-label="Pilih bagian kategori" class=groupRing style="background:${gradient?'conic-gradient('+gradient+')':'var(--line)'}"></button>
   </div>
   ${ranked.map((g,i)=>`<button class="groupRow ${g.value>=1e9?'largeGroup':''}" onclick="reportEntries(${i})" style="--group:${g.color}">
     <span>${g.icon}</span><span>${esc(g.name)}</span><small>${reportPercent(g.share)}</small><b>${money(g.value)} ›</b>
@@ -217,6 +217,8 @@ function downloadMonthlyReport(canvas,r){
 async function openMonthlyReport(download=false){
  const r=monthlyReport(rows())
  try{
+  await loadExport('pdf')
+  if(appLock.locked)return
   await document.fonts.load('32px Rapor').catch(()=>[])
   const canvas=reportPoster(r)
   if(download)return downloadMonthlyReport(canvas,r)

@@ -25,6 +25,19 @@ function reportModel(data,scope){
  const caption=scope+'   ·   '+new Date().toLocaleString('id-ID')
  return {years,months,cats,data,period,caption}
 }
+const exportLibraries=new Map()
+function loadExport(format){
+ if(!exportLibraries.has(format)){
+  const script=document.createElement('script')
+  script.src=format==='xlsx'?'./vendor/exceljs.js':'./vendor/jspdf.js'
+  exportLibraries.set(format,new Promise((resolve,reject)=>{
+   script.onload=()=>resolve()
+   script.onerror=()=>{exportLibraries.delete(format);reject(Error('Export unavailable'))}
+   document.head.append(script)
+  }))
+ }
+ return exportLibraries.get(format)
+}
 async function makeReport(format){
  const status=$('dialog [role=status]')
  const id=$('#reportPocket').value,range=$('#reportPeriod').value
@@ -35,6 +48,8 @@ async function makeReport(format){
  const name='SakuKita-'+(range==='all'?'semua':range==='year'?month.slice(0,4):month)+'-pribadi.'+format
  status.textContent='Menyiapkan berkas…'
  try{
+  await loadExport(format)
+  if(appLock.locked||!status.isConnected||!d.open)return
   const model=reportModel(data,scope)
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=96

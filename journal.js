@@ -38,6 +38,7 @@ function homePage(a,out,limit){
   <button class=yellow onclick="scanReceipt()">${shortcutArt(false)}<span><b>Scan struk</b>Foto, isi otomatis</span></button>
   <button class=purple onclick="split()">${shortcutArt(true)}<span><b>Split bill</b>Bagi rata bareng</span></button>
  </div>
+ <div id=studioHome></div>
  ${db.hide?'':weekChart(a)}
  <button class="entry wide simulateLink" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>
  ${db.hide?'':'<div id="flowSlot"></div>'}
@@ -73,7 +74,7 @@ function journalTools(expanded){
    <svg viewBox="0 0 18 18"><path d="M2 2H16V16H2ZM2 7H16M2 11H16M7 2V16M11 2V16"/></svg></button>
  </div>
  <label class=findNote><svg viewBox="0 0 18 18"><circle cx="7" cy="7" r="5"/><path d="M11 11L16 16"/></svg>
- <input type=search id=query aria-label="Cari catatan, nominal atau kategori" placeholder="Cari" inputmode="search" name="sk-query" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+ <input type=search id=query aria-label="Cari catatan, nominal atau kategori" placeholder="Cari" title="Misalnya makan minggu lalu" inputmode="search" name="sk-query" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <button id=toggleFilters aria-controls=advanced aria-expanded="${expanded}" onclick="togglePanel()">Filter<span id=filterCount></span><span>⌄</span></button>
  <button class=journalMenu aria-label="Opsi catatan" onclick="journalOptions()">•••</button>
  </div>`
@@ -123,7 +124,7 @@ function journalItem(r,similar){
  const icon=(r.kind?['💼','🎁','🏪','🎁','＋']:icons)[index]||'•'
  const color=r.kind?'#a6d4b6':reportColors[Math.max(index,0)%reportColors.length]
  return `<button class=noteItem data-record="${r.id}@${r.virtual||''}" onclick="transactionDetail(${r.id},'${r.virtual||''}')">
-  <span class=noteIcon style="background:${color}">${icon}</span>
+  <span class=noteIcon style="background:${color}">${categoryArt(r.cat,icon)}</span>
   <span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(walletName(r))}</small>
    ${similar?'<small class=similar>Periksa · catatan serupa</small>':''}</span>
   <b class="${r.kind?'positive':''}">${r.kind?'+':'−'}${money(r.amount)}</b>
@@ -150,4 +151,21 @@ function openJournalDate(date){
  const day=document.getElementById('day-'+date)
  day.querySelector('summary').focus({preventScroll:true})
  day.scrollIntoView({block:'start'})
+}
+
+// Draw common categories with the same outline and pastel badge as the journal.
+function categoryArt(name,fallback){
+ const bag='M5 8h14l2 13H3ZM8 10V6a4 4 0 0 1 8 0v4'
+ const art={
+  Rumah:'M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7',
+  Belanja:bag,Fashion:bag,
+  Minimarket:'M4 11v10h16V11M2 9l3-6h14l3 6a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2ZM9 21v-6h6v6',
+  'Kafe & Resto':'M3 10h18a9 9 0 0 1-18 0ZM8 20h8M7 7V4M12 7V2M17 7V4',
+  Bensin:'M3 21h13M5 21V3h9v18M5 10h9M14 13h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4',
+  Transport:'M3 17v-6l3-6h12l3 6v6ZM3 11h18M6 17v3M18 17v3M6 14h2M16 14h2',
+  Gaji:'M3 7h18v13H3ZM8 7V4h8v3M3 12h18M12 11v3',
+  Kesehatan:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+  Langganan:'M2 5h20v13H2ZM8 21h8M10 9v5l5-2.5Z'
+ }
+ return Object.hasOwn(art,name)?`<svg width="23" height="23" viewBox="0 0 24 24" fill="#fffcf266" stroke="#272635" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.55" aria-hidden="true"><path d="${art[name]}"/></svg>`:fallback
 }

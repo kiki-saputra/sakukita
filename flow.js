@@ -83,14 +83,20 @@ function mountFlow(){
   x=i=>points.length===1?183:49+i*gap
   y=n=>38+108*(high-n)/(high-low)
   const ticks=[high,...(low<0&&high>0?[0]:Number.isInteger((high+low)/2)?[(high+low)/2]:[]),low]
-  const line=(data,cls)=>`<g class="${cls}"><polyline points="${data.map((p,i)=>x(i)+','+y(p.amount)).join(' ')}"/>
+  // Keep each segment inside its two values so smoothing never invents a peak.
+  const curve=data=>data.map((p,i)=>{
+   if(!i)return 'M'+x(i)+' '+y(p.amount)
+   const mid=(x(i-1)+x(i))/2
+   return 'C'+mid+' '+y(data[i-1].amount)+' '+mid+' '+y(p.amount)+' '+x(i)+' '+y(p.amount)
+  }).join(' ')
+  const line=(data,cls)=>`<g class="${cls}"><path class=series d="${curve(data)}"/>
   ${data.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.amount)}" r="${cls==='previous'?1.5:2.6}"/>`).join('')}</g>`
   const stepX=Math.max(1,Math.ceil((points.length-1)/5))
   chart.setAttribute('aria-valuemax',points.length)
   chart.innerHTML=`<svg viewBox="0 0 330 175" aria-hidden="true">
    <defs><linearGradient id=flowFade x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".18"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
    ${ticks.map(n=>`<path class=guide d="M49 ${y(n)}H319"/><text text-anchor=end x="43" y="${y(n)+4}">${flowShort(n)}</text>`).join('')}
-   <polygon fill="url(#flowFade)" points="${x(0)},${y(0)} ${points.map((p,i)=>x(i)+','+y(p.amount)).join(' ')} ${x(points.length-1)},${y(0)}"/>
+   <path fill="url(#flowFade)" d="${curve(points)} L${x(points.length-1)} ${y(0)} H${x(0)} Z"/>
    ${line(prior,'previous')}${line(points,'actual')}
    ${points.map((p,i)=>i===points.length-1||i%stepX===0&&points.length-1-i>=stepX?`<text text-anchor=middle x="${x(i)}" y="168">${p.tick}</text>`:'').join('')}
    <g id=flowMarker></g></svg>`

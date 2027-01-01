@@ -19,3 +19,11 @@ Gunakan proyek Supabase yang sama dengan akun SakuKita. Hanya pemilik dengan ID 
 ## Pembaruan v36
 
 Scan hanya menggunakan Gemini langsung. Pembaruan aplikasi tidak mengganti fungsi yang sudah terpasang atau secret model di Supabase. Untuk memakai model Lite pada fungsi lama, ubah GEMINI_MODEL di Secrets. Untuk memakai instruksi yang diringkas, perbarui fungsi sesuai langkah 4. Gemini 3.5 Flash Lite memakai tingkat thinking minimal secara default.
+
+## Uji lokal v42
+
+Fungsi yang sama menerima gambar JPEG atau JSON untuk Catat cepat dan Saku Insight. Catat cepat mengirim teks yang disetujui. Insight hanya mengirim total pemasukan, total pengeluaran dan batas budget. Dikte memakai layanan pengenalan suara browser yang mungkin memproses audio di server penyedia. Periksa hasil sebelum menyimpan. Transfer antar dompet sendiri tetap perlu dicatat lewat menu Transfer agar tidak dihitung sebagai pengeluaran.
+
+Di komputer tepercaya dengan Python, Pillow, font DejaVu Sans Mono dan variabel lingkungan GEMINI_API_KEY, jalankan `python tools/models.py` untuk melihat kandidat yang mendukung generateContent. Dukungan gambar dan kuota bergantung pada model serta akun. Jangan masukkan kunci ke frontend.
+
+Perintah `python tools/models.py --test ID_MODEL_A ID_MODEL_B` mengirim tiga permintaan per model ke Google dan dapat memakai kuota berbayar. Alat ini memeriksa tanggal, empat harga dan total dari struk fiktif yang sama. Median hanya mencakup hasil yang tepat. Pengukuran langsung ini belum mencakup latensi Supabase atau variasi foto nyata. Alat tidak mengubah model aktif.

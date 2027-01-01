@@ -42,11 +42,13 @@ function scanProgress(){
 }
 function reviewScan(draft,source,text){
  const items=draft.items||[]
+ const seenBefore=db.rows.some(r=>r.space===space&&r.receipt?.stamp===receiptKey(draft.shop||'',draft.date,draft.amount))
  const opts=list=>list.map(x=>`<option>${esc(x)}</option>`).join('')
  const plain='autocomplete=off spellcheck=false autocorrect=off'
  const rp='type=text inputmode=numeric data-rp '+plain
  pop('Periksa struk',`<form id=reviewScan class=smart>
  <small class=scanSource>${esc(source)}</small>
+ ${seenBefore?'<p class=similar>Struk serupa sudah tercatat. Periksa sebelum menyimpan lagi.</p>':''}
  ${!draft.amount?`<label>Total belum terbaca. Isi nominal (Rp)<input id=rsAmount ${rp} required data-min=1 placeholder="Masukkan total struk"></label>`:''}
  <div class=slip>
  <strong id=slipShop></strong><div id=slipDay></div>
@@ -75,7 +77,8 @@ function reviewScan(draft,source,text){
  <button class="wide cta" id=rsSave></button></div></form>`)
  const form=$('#reviewScan'),category=$('#rsCat'),kindField=$('#rsKind')
  const blocks=[...form.querySelectorAll('.rsItem')]
- category.value=draft.category
+ if(draft.kind===1){kindField.selectedIndex=1;category.innerHTML=opts(inc);category.value='Lainnya'}
+ else category.value=draft.category
  function categories(reset){
   if(reset)category.innerHTML=opts(kindField.selectedIndex?inc:cats)
   for(const block of blocks){
@@ -94,6 +97,9 @@ function reviewScan(draft,source,text){
   }
  }
  categories(false)
+ blocks.forEach((block,i)=>{
+  if((draft.kind?inc:cats).includes(items[i].cat))block.querySelector('select').value=items[i].cat
+ })
  function update(){
   const separate=$('#rsSeparate')?.checked
   const chosen=[]

@@ -1,12 +1,12 @@
-const cacheName = 'sakukita-shell-v41'
-const assets = ['./flow.js','./bulk.js','./details.js','./smart.js','./lock.js','./templates.js','./rupiah.js','./journal.js','./vendor/caveat/semibold.ttf','./rapor.js','./vendor/dmserif/regular.ttf','./vendor/dmserif/italic.ttf','./simulation.js','./reports.js','./finance.js','./vendor/exceljs.js','./vendor/jspdf.js','./vendor/supabase.js','./cloud.js','./CLOUD.md','./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
+const cacheName = 'sakukita-shell-v42'
+const assets = ['./studio.js','./flow.js','./bulk.js','./details.js','./smart.js','./lock.js','./templates.js','./rupiah.js','./journal.js','./vendor/caveat/semibold.ttf','./rapor.js','./vendor/dmserif/regular.ttf','./vendor/dmserif/italic.ttf','./simulation.js','./reports.js','./finance.js','./vendor/exceljs.js','./vendor/jspdf.js','./vendor/supabase.js','./cloud.js','./CLOUD.md','./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
 const root = self.registration.scope
 const urls = assets.map(path => new URL(path, root).href)
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(urls.map(url => new Request(url, {cache:'reload'})))).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', event => event.waitUntil((async()=>{
-  const old=(await caches.keys()).filter(name=>/^sakukita-shell-v[0-9]+$/.test(name)&&Number(name.split('-v')[1])<41)
+  const old=(await caches.keys()).filter(name=>/^sakukita-shell-v[0-9]+$/.test(name)&&Number(name.split('-v')[1])<42)
   await Promise.all(old.map(name=>caches.delete(name)))
   await self.clients.claim()
 })()))
@@ -19,7 +19,7 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName)
     const cached = await cache.match(key)
     // Keep each release together even when the network is slow or offline.
-    if (cached && request.mode !== 'navigate' && (!url.search || url.search === '?v=41')) return cached
+    if (cached && request.mode !== 'navigate' && (!url.search || url.search === '?v=42')) return cached
     const controller = new AbortController()
     const timeout = cached ? setTimeout(() => controller.abort(), 4000) : null
     try {

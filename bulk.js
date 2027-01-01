@@ -35,6 +35,7 @@ const bulk=(()=>{
   if(on)selected.set(button,items.get(button.dataset.record))
   else selected.delete(button)
   button.setAttribute('aria-pressed',String(on))
+  if(on&&selected.size<=1)polish.buzz()
  }
  function start(){
   if(bar||!items.size||!document.querySelector(selector))return
@@ -111,7 +112,7 @@ const bulk=(()=>{
   const categories=[0,1].filter(k=>list.some(r=>r.kind===k)).map(k=>
    `<label>Kategori ${k?'pemasukan':'pengeluaran'}<select name=cat${k}><option value="">Tetap per catatan</option>${options(k?inc:cats)}</select></label>`).join('')
   pop('<small>'+(remove?'HAPUS':'EDIT')+' MASSAL</small>'+(remove?'Hapus ':'Ubah ')+size+' catatan',`<form id=bulkForm>
-   ${remove?`<p>Hapus permanen ${size} catatan yang dipilih? Tindakan ini tidak bisa dibatalkan.</p>
+   ${remove?`<p>Hapus ${size} catatan yang dipilih? Kamu bisa mengurungkan selama 10 detik sebelum perubahan berikutnya.</p>
    ${bills?'<p>Tagihan yang pembayarannya dihapus akan terbuka kembali.</p>':''}`:
    `<p>Kosongkan kolom yang ingin tetap sama.</p>
    ${categories}
@@ -173,7 +174,9 @@ const bulk=(()=>{
    db.rows=db.rows.map(r=>changes.has(r.id)?changes.get(r.id):r).filter(Boolean).concat(extra)
    if(remove)db.skips=[...skips]
    const targetDay=get('day')
+   const before=stored
    const saved=persist()
+   if(saved&&remove)polish.deleted(before,size)
    d.close()
    exit()
    if(saved&&!remove&&targetDay&&!filters.all&&!filters.from&&!filters.until)month=targetDay.slice(0,7)

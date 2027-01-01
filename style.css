@@ -470,9 +470,9 @@ body:has(#bulkMode) :is(#filters,#period,.otherMonths){opacity:.42}
 #flowChart text{font:12px system-ui;fill:var(--sub)}
 #flowChart #flowMarker text{fill:var(--ink);font-weight:600}
 #flowChart .guide{stroke:var(--line);stroke-dasharray:4 4}
-#flowChart polyline{stroke:currentColor;fill:none;stroke-width:2.5;stroke-linejoin:round}
+#flowChart .series{stroke:currentColor;fill:none;stroke-width:2.5;stroke-linejoin:round}
 #flowChart .previous{color:var(--sub);opacity:.65}
-#flowChart .previous polyline{stroke-width:1.6;stroke-dasharray:3 4}
+#flowChart .previous .series{stroke-width:1.6;stroke-dasharray:3 4}
 #flowChart circle{fill:currentColor}
 #flowHelp{font-size:12px;text-align:center;margin:8px 0 12px}
 .flowDates button{font:23px/1 system-ui;padding:0;width:42px;height:42px;flex:none}
@@ -485,3 +485,67 @@ body:has(#bulkMode) :is(#filters,#period,.otherMonths){opacity:.42}
 #flowRecord strong{display:block;font:clamp(21px,8cqw,30px) Rapor,Georgia,serif;margin:5px 0;overflow-wrap:anywhere}
 #flowRecord:disabled{opacity:1}
 @media(max-width:355px){#flow{padding:12px}.flowHead h2{font-size:22px}.flowHead small,#flowType{font-size:12px}#flowRecord{padding:9px}}
+
+/* SakuKita · studio */
+body[data-palette=Midnight]{--bg:#080e1d;--card:#101c30;--line:#273650;--sub:#b0c0d9}
+body[data-palette=Latte]{--bg:#f6eee3;--card:#fffbf4;--line:#e5d6c4;--sub:#715e51;--ink:#35261d}
+body[data-palette=Lavender]{--bg:#110d1c;--card:#211932;--line:#3c3151;--sub:#c4b6dc}
+body[data-palette=Ocean]{--bg:#031517;--card:#09272d;--line:#1f4449;--sub:#abcac8}
+.palettes,.twins{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.palettes button{font-weight:650;background:#172747;color:#c5dcff}
+.palettes button:nth-child(2){background:#ffebd4;color:#623f26}
+.palettes button:nth-child(3){background:#382851;color:#dfcdff}
+.palettes button:nth-child(4){background:#0c4145;color:#a8f4df}
+body nav{background:color-mix(in srgb,var(--card) 83%,transparent);backdrop-filter:blur(22px) saturate(145%);box-shadow:0 8px 32px #0003,inset 0 1px #ffffff12;border-color:var(--line)}
+body .overview,.pulse,.wrapped{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--blue) 24%,transparent),transparent 66%),linear-gradient(135deg,color-mix(in srgb,var(--blue) 7%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--blue) 24%,var(--line));border-radius:24px}
+body .overview{padding:19px 14px 14px}
+.overviewTools button,.twins>div{background:color-mix(in srgb,var(--bg) 58%,transparent);border-radius:14px;border:1px solid var(--line)}
+.noteIcon{box-shadow:inset 0 1px 3px #fff6,0 3px 9px #0002;filter:saturate(.85)}
+progress,.overviewTools progress{accent-color:#47bc93}
+progress.near,.meter.near progress{accent-color:#e4ac48}
+progress.over,.meter.over progress{accent-color:#e47366}
+.quick,.insight{color:var(--detail);background:color-mix(in srgb,var(--blue) 9%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 24%,var(--line))}
+.quick{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:650}
+.quick small{font-size:12px}
+.pulse{padding:16px}
+.pulse .link{padding:6px;width:auto;white-space:nowrap;color:var(--detail)}
+.pulseValue{font:30px Rapor,Georgia,serif;background:none;border:none;padding:0;overflow-wrap:anywhere;text-align:left}
+.pulseValue span{color:var(--detail)}
+.twins{margin:16px 0 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.twins>div{padding:10px;overflow-wrap:anywhere}
+.twins b{display:block;font-size:14px;margin-top:4px}
+.twins small{font-size:11px}
+.pulse .insight{margin:0;font-size:14px}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:16px}
+.heat button{aspect-ratio:1;min-width:0;padding:0;font:600 13px system-ui;border:0;border-radius:8px;background:color-mix(in srgb,var(--detail) var(--heat),var(--bg));color:var(--ink)}
+.heat button.deep{color:var(--bg)}
+button.groupRing{padding:0;border:0;width:28%}
+.wrapped{min-height:min(64dvh,540px);padding:20px;display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere}
+.wrapped i{height:4px;flex:1;background:var(--line);border-radius:4px}
+.wrapped .lit{background:var(--detail)}
+.wrapped h1{font:clamp(28px,9vw,46px)/1.12 Rapor,Georgia,serif;color:var(--detail)}
+.wrapped.w1{background:radial-gradient(ellipse at bottom left,#d18aad44,transparent 80%),var(--card)}
+.wrapped.w2{background:radial-gradient(ellipse at top left,#f3b05c44,transparent 80%),var(--card)}
+.wrapped.w3{background:radial-gradient(ellipse at top right,#60cea444,transparent 80%),var(--card)}
+#phrase{min-height:104px;width:100%;padding:14px;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;border:1px solid var(--line)}
+#quickForm .row label{min-width:0;flex:1}
+@media(prefers-reduced-motion:no-preference){
+ .pulseValue,.overview .totalSpent,.wrapped>div:nth-of-type(2){animation:rise .32s ease-out}
+ @keyframes rise{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+.pulse em{font-size:10px;letter-spacing:1px}
+.pulse .row{flex-wrap:wrap}
+.heat button.deep{font-weight:750}
+body.light .link{color:var(--detail)}
+#results .noteItem[aria-pressed=true] .noteIcon svg{display:none}
+#undoNotice{position:fixed;z-index:9;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,490px);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px 8px 16px;background:var(--ink);color:var(--bg);border-radius:18px;box-shadow:0 6px 30px #0004;font-size:14px}
+#undoNotice button{color:var(--ink);font-weight:650}
+.signals p{font-size:14px;overflow-wrap:anywhere}
+.signals p+p{border-top:1px solid var(--line);padding-top:12px}
+.emptyJournal{text-align:center;padding:34px 12px}
+.emptyJournal span{display:inline-grid;place-items:center;width:70px;height:84px;border-radius:10px;transform:rotate(-8deg);background:repeating-linear-gradient(#fff0ce 0 16px,#dbc390 16px 17px);color:#563f2e;font-size:35px;box-shadow:6px 6px var(--detail);margin-bottom:16px}
+.syncBusy [data-cloud-status]::after,.syncBusy .cloudStatus::after,.loadingScan #scanStatus::after{content:"";display:block;height:9px;max-width:225px;margin:12px auto;border-radius:8px;background:linear-gradient(100deg,var(--line) 25%,var(--detail),var(--line) 75%) 0 0/250% 100%}
+@media(prefers-reduced-motion:no-preference){
+ .syncBusy [data-cloud-status]::after,.syncBusy .cloudStatus::after,.loadingScan #scanStatus::after{animation:shimmer 1.6s infinite linear}
+ @keyframes shimmer{to{background-position:170% 0}}
+}

@@ -60,3 +60,4 @@ footer button{flex:1}
 
 .check{display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--ink)}.check input{width:20px;height:20px;margin:0;accent-color:var(--blue)}section{overflow-wrap:anywhere}
 .meter{text-align:left;margin:15px 0;font-size:14px}.meter strong{font-size:13px}.near strong{color:#e89928}.near progress{accent-color:#e89928}.over strong{color:#f66}.over progress{accent-color:#f66}
+#filters .row label{min-width:0}#filters input[type=date]{padding:10px 2px;font-size:13px}#results small{overflow-wrap:anywhere}button:disabled{opacity:.65}

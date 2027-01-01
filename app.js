@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>'Rp '
 let db=JSON.parse(localStorage.sakukitaWebV1||'{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
 const key=()=>space+month,save=()=>{localStorage.sakukitaWebV1=JSON.stringify(db);render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;if(!d.open)d.showModal();d.scrollTop=0}
-function go(i){page=i;term='';filter=0;render();scrollTo(0,0)}
+function go(i){filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
 function change(i){space=i;go(page)}
 function shift(n){month=offset(n);go(page)}
 function periodPick(){pop('Pilih bulan','<input type=month value="'+month+'" onchange="if(this.value){month=this.value;d.close();go(page)}"><button class="wide cta" onclick="month=today.slice(0,7);d.close();go(page)">Bulan ini</button>')}
@@ -15,11 +15,10 @@ $('nav').innerHTML=['Beranda','Catatan','','','Statistik','Budgeting'].map((x,i)
 let a=rows(),out=sum(a),income=sum(a,1),limit=inherited(db.limits),prev=sum(rows(offset(-1))),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),daily=Array.from({length:days},(_,i)=>sum(a.filter(r=>+r.date.slice(8,10)===i+1))),values=mode===3?Array.from({length:6},(_,i)=>sum(rows(offset(i-5)))):mode===2?Array.from({length:5},(_,i)=>daily.slice(i*7,i*7+7).reduce((x,y)=>x+y,0)):mode?daily:daily.map((_,i)=>daily.slice(0,i+1).reduce((x,y)=>x+y,0))
 let budget=budgetPanel(a,limit,out)
 if(page===0)main.innerHTML=`<br><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em><h1>Halo, <i>${esc(db.name)}.</i></h1><section class=center><em>Sudah keluar · ${label(month)}</em> <button class=link onclick="db.hide=!db.hide;save()">◉</button><div class=big onclick="distribution()">${db.hide?'••••':money(out)} <small>Rincian kategori ⌄</small></div><hr>${budget}</section><div class=row><button class="feature yellow" onclick="edit()">✎<b>Catat cepat</b>Isi manual &nbsp; →</button><button class="feature purple" onclick="split()">▤<b>Split bill</b>Bagi rata &nbsp; →</button></div><section><h2>Arus kas</h2><small>Pengeluaran · ${['akumulasi per hari','per hari','per 7 hari','6 bulan terakhir'][mode]}</small><br>${tabs(['Bulan ini','Harian','Mingguan','Bulanan'],mode,'trend')}${values.some(Boolean)?'<div class=bars>'+values.map(v=>'<div title="'+money(v)+'" style="height:'+100*v/Math.max(...values)+'%"></div>').join('')+'</div><small>Puncak '+money(Math.max(...values))+'</small>':'<p class=center>Belum ada data buat tren.</p>'}</section><em>${month===today.slice(0,7)?'Hari ini':'Bulan pilihan'}</em>${list(month===today.slice(0,7)?a.filter(r=>r.date.startsWith(today)):a)}`
-if(page===1){main.innerHTML='<h1>Catatan</h1><input placeholder="Cari catatan atau kategori" oninput="searchRows(this.value)"><div id=results></div>';searchRows('')}
+if(page===1)notesPage()
 if(page===4)main.innerHTML=tabs(['Semua','Pengeluaran','Pemasukan'],filter,'stats')+`<section class=paper><h1>Rapor ${label(month)}</h1><small>${a.length} catatan</small><hr><div class=center>${filter===2?'Pemasukan':'Pengeluaran'}<div class=big>${money(filter===2?income:out)}</div></div><hr>${filter?'':'Pemasukan '+money(income)+'<br>Selisih '+money(income-out)}</section>${breakdown(filter===2?1:0)}<section><h2>Bulan ini vs bulan lalu</h2>Pengeluaran bulan lalu · ${money(prev)}<p>Perubahan ${money(out-prev)}</p></section><section><h2>Perkiraan 3 bulan</h2><h2>${money(prev*3)}</h2><small>Jika tiap bulan sama dengan bulan lalu.</small></section>`
 if(page===5)main.innerHTML=`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo dompet saat ini</em><div class=big>${money(db.wallet[space]+sum(rows(''),1)-sum(rows('')))}</div><button class=cta onclick="wallet()">Atur saldo awal</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
 }
-function searchRows(q){$('#results').innerHTML=list(rows().filter(r=>(r.note+r.cat).toLowerCase().includes(q.toLowerCase())))}
 function trend(i){mode=i;render()}
 function stats(i){filter=i;render()}
 function breakdown(k){let m=new Map;for(let r of rows())if(r.kind===k)m.set(r.cat,(m.get(r.cat)||0)+r.amount);return '<section><h2>Rincian '+(k?'pemasukan':'pengeluaran')+'</h2>'+([...m].sort((a,b)=>b[1]-a[1]).map(([c,n])=>esc(c)+' · '+money(n)+'<progress max="'+sum(rows(),k)+'" value="'+n+'"></progress>').join('')||'Belum ada data.')+'</section>'}
@@ -125,7 +124,7 @@ const repeatBox=x=>`<label class="check"><input id=repeat type=checkbox ${x?.rep
 const dayOf=(m,n)=>String(Math.min(n,new Date(+m.slice(0,4),+m.slice(5),0).getDate())).padStart(2,'0')
 function records(m){
  const a=db.rows.filter(r=>r.space===space)
- const output=a.filter(r=>r.date.startsWith(m))
+ const output=a.filter(r=>m?r.date.startsWith(m):r.date.slice(0,10)<=today)
  const blocked=new Set([...(db.skips||[]),...a.map(r=>r.occurrence)])
  for(const r of a.filter(x=>x.repeat)){
   const start=r.date.slice(0,7)
@@ -135,7 +134,7 @@ function records(m){
    const period=Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0')
    if(period<=start||blocked.has(r.id+'@'+period))continue
    const date=period+'-'+dayOf(period,+r.date.slice(8,10))+r.date.slice(10)
-   output.push({...r,date,virtual:period})
+   if(m||date.slice(0,10)<=today)output.push({...r,date,virtual:period})
   }
  }
  return output
@@ -245,5 +244,40 @@ function goalEdit(id){
   else (db.goals??=[]).push(data)
   d.close();save()
  }
+}
+let filters={}
+function notesPage(){
+ const categories=new Set([...cats,...inc,...db.rows.filter(r=>r.space===space).map(r=>r.cat)])
+ main.innerHTML=`<h1>Catatan</h1><section id=filters>
+ <input id=query aria-label="Cari catatan" placeholder="Cari catatan atau kategori">
+ <label>Kategori<select id=categoryFilter><option value="">Semua kategori</option>${[...categories].map(c=>'<option>'+esc(c)+'</option>').join('')}</select></label>
+ <div class=row><label>Dari<input id=from type=date min="1000-01-01" max="9999-12-31"></label><label>Sampai<input id=until type=date min="1000-01-01" max="9999-12-31"></label></div>
+ <button class=link onclick="go(1)">Reset ke bulan pilihan</button></section>
+ <div id=results aria-live=polite></div>`
+ for(const input of document.querySelectorAll('#filters input,#filters select')){
+  input.value=filters[input.id]||''
+  input.oninput=()=>{filters[input.id]=input.value;searchRows()}
+ }
+ searchRows()
+}
+function searchRows(){
+ const {query='',categoryFilter='',from='',until=''}=filters
+ let first=from||month+'-01',last=until||month+'-'+dayOf(month,31)
+ if(from&&!until&&from>last)last=from.slice(0,7)+'-'+dayOf(from.slice(0,7),31)
+ if(until&&!from&&until<first)first=until.slice(0,7)+'-01'
+ const results=$('#results')
+ if(first>last||!$('#from').validity.valid||!$('#until').validity.valid){
+  results.textContent='Periksa tanggal. Tanggal akhir harus sama atau setelah tanggal awal.'
+  return
+ }
+ const found=[]
+ for(let m=first.slice(0,7);m<=last.slice(0,7);){
+  found.push(...rows(m).filter(r=>r.date.slice(0,10)>=first&&r.date.slice(0,10)<=last&&
+    (!categoryFilter||r.cat===categoryFilter)&&(r.note+' '+r.cat).toLowerCase().includes(query.trim().toLowerCase())))
+  if(m===last.slice(0,7))break
+  m=+m.slice(5)===12?(+m.slice(0,4)+1)+'-01':m.slice(0,5)+String(+m.slice(5)+1).padStart(2,'0')
+ }
+ found.sort((a,b)=>b.date.localeCompare(a.date))
+ results.innerHTML='<small>'+first+' – '+last+' · '+found.length+' catatan</small>'+(found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
 }
 render()

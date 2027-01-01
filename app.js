@@ -3,11 +3,11 @@ const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>(Math
 const dateLabel=date=>new Date(date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
 let today=iso(new Date()).slice(0,10)
 const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'
-let db=JSON.parse(cloud.data()||initialData),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
+const space=0 // Personal only. Keep legacy records separate in storage.
+let db=JSON.parse(cloud.data()||initialData),month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
 const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;initRupiah(d);if(!d.open)d.showModal();d.scrollTop=0}
 function go(i){salaryTab=0;filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
-function change(i){space=i;go(page)}
 function shift(n){month=offset(n);go(page)}
 function periodPick(){pop('Pilih bulan','<input type=month value="'+month+'" onchange="if(this.value){month=this.value;d.close();go(page)}"><button class="wide cta" onclick="month=today.slice(0,7);d.close();go(page)">Bulan ini</button>')}
 let stored=cloud.data()
@@ -56,7 +56,7 @@ function render(){
  try{localStorage.sakukitaView=JSON.stringify({space,month,page})}catch{}
 styleApp()
 $('#profileBadge').textContent=Array.from(db.name.trim())[0]?.toLocaleUpperCase('id-ID')||'S'
-$('#period').innerHTML=`<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${tabs(['Pribadi','Keluarga'],space,'change')}</div><button onclick="shift(-1)">‹</button><button onclick="periodPick()">${label(month)} ▾</button><button onclick="shift(1)">›</button></div>${space?'<small>Ruang keluarga lokal · hanya di perangkat ini</small>':''}`
+$('#period').innerHTML=`<div class="monthSelector"><button aria-label="Bulan sebelumnya" onclick="shift(-1)">‹</button><button onclick="periodPick()">${monthTitle(month)} ${month.slice(0,4)} ▾</button><button aria-label="Bulan berikutnya" onclick="shift(1)">›</button></div>`
 const navigation=[
  [0,'Beranda','M3 10L12 2 21 10V21H15V14H9V21H3Z'],
  [1,'Catatan','M5 3H19V22L15 19 12 22 9 19 5 22ZM9 8H15M9 12H13'],
@@ -179,7 +179,7 @@ function backup(snapshot=db,suffix=''){
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function restorePicker(){
- pop('Pulihkan data','<p>Pilih backup JSON. Kedua ruang dan semua preferensi akan diganti.</p><input type=file accept=".json,application/json"><p role=alert></p>')
+ pop('Pulihkan data','<p>Pilih backup JSON. Semua data, termasuk arsip lama dan preferensi, akan diganti.</p><input type=file accept=".json,application/json"><p role=alert></p>')
  $('dialog input').onchange=async e=>{
   const file=e.target.files[0]
   if(!file)return
@@ -188,7 +188,7 @@ function restorePicker(){
    const payload=JSON.parse(await file.text())
    const x=payload.format==='sakukitaWebV1'?payload.data:payload
    if(!validData(x))throw Error()
-   if(!msg.isConnected||!d.open||!confirm('Ganti semua data Pribadi dan Keluarga dengan '+x.rows.length+' transaksi dan '+x.bills.length+' tagihan dari backup?'))return
+   if(!msg.isConnected||!d.open||!confirm('Ganti semua data termasuk arsip lama dengan '+x.rows.length+' transaksi dan '+x.bills.length+' tagihan dari backup?'))return
    cloud.write(JSON.stringify(x))
    location.reload()
   }catch{msg.textContent='Backup tidak valid atau penyimpanan penuh. Data lama tetap aman.'}
@@ -412,7 +412,7 @@ function searchRows(){
 try{
  const view=JSON.parse(localStorage.sakukitaView||'null')
  if(view&&spaceOK(view.space)&&validMonth(view.month)&&[0,1,4,5].includes(view.page)){
-  space=view.space;month=view.month;page=view.page
+  month=view.month;page=view.page
  }
 }catch{}
 appLock.start()

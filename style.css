@@ -347,3 +347,5 @@ dialog:has(#transaction) header h2{margin:0;font:25px Rapor,Georgia,serif}
 .lockInfo{font-size:13px;background:var(--dayTint);border-radius:14px;padding:13px}
 #disableLock{color:#fc9d97}
 body.light #disableLock{color:#952c29}
+.monthSelector{display:flex;gap:10px;align-items:center}
+.monthSelector button:nth-child(2){flex:1;font-size:15px;border-radius:22px}

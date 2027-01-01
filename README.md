@@ -14,13 +14,13 @@ Jalankan `python -m http.server 8000` dari folder ini, kemudian buka http://loca
 
 ## Data dan batasan
 
-Catatan, anggaran, tagihan dan saldo tersimpan di localStorage browser pada origin yang digunakan. Ruang keluarga hanya memisahkan data lokal. Data tidak otomatis berpindah ke perangkat atau domain baru. Unduh backup JSON dari Atur sebelum menghapus data browser. Situs lain dalam origin GitHub Pages yang sama dapat membaca penyimpanan ini. Gunakan origin khusus untuk data sensitif.
+Catatan, anggaran, tagihan dan saldo tersimpan di localStorage browser pada origin yang digunakan. Aplikasi hanya menampilkan data Pribadi. Data Keluarga lama tetap terpisah dan ikut dalam backup serta sinkronisasi. Data tidak otomatis berpindah ke perangkat atau domain baru. Unduh backup JSON dari Atur sebelum menghapus data browser. Situs lain dalam origin GitHub Pages yang sama dapat membaca penyimpanan ini. Gunakan origin khusus untuk data sensitif.
 
 Split bill membagi rata. Sinkronisasi akun bersifat opsional.
 
 ## Penggunaan
 
-- Atur → Unduh backup JSON menyimpan data kedua ruang termasuk jadwal dan target. Simpan file ini secara pribadi. Pemulihan mengganti semua data setelah konfirmasi.
+- Atur → Unduh backup JSON menyimpan semua data termasuk jadwal dan target. Simpan file ini secara pribadi. Pemulihan mengganti semua data setelah konfirmasi.
 - Transaksi berulang mengikuti transaksi pertama. Bulan pendek menggunakan tanggal terakhir. Mengedit satu kemunculan berikutnya hanya mengubah bulan itu. Menghapus transaksi pertama menghapus pengulangan otomatis. Saldo menghitung transaksi sampai hari ini.
 - Tagihan berulang menunggu konfirmasi pembayaran. Pengeluaran mengikuti kategori dan tanggal tagihan. Tagihan lama memakai kategori Langganan. Menghapus pengeluaran tersebut membuka kembali tagihan.
 - Batas bulanan dan kategori berlanjut sampai diganti. Nol menghentikan batas. Progres tabungan diperbarui manual.
@@ -66,12 +66,12 @@ Kolom rupiah menerima angka atau teks seperti Rp 12.500. Titik ribuan hanya untu
 
 Gunakan + Simpan template di form transaksi untuk menyimpan isian tanpa mencatat transaksi. Di form baru, pilih template untuk mengisi jenis, kategori, nominal, dompet dan catatan. Tanggal dan jam mengikuti waktu sekarang. Pengulangan tidak ikut tersalin. Tekan Simpan untuk mencatat transaksi, atau sesuaikan isian lalu pilih Ubah template untuk menyimpan perubahan template. Hapus template tidak menghapus transaksi lama.
 
-Template Pribadi dan Keluarga terpisah. Template masuk dalam backup JSON dan sinkronisasi saat mode akun aktif.
+Template masuk dalam backup JSON dan sinkronisasi saat mode akun aktif.
 
 ### Kunci aplikasi opsional
 Buka Atur → Kunci aplikasi. Secara bawaan kunci mati. Buat dan konfirmasi PIN SakuKita enam digit, lalu pilih Aktifkan biometrik jika tersedia. Menu Kelola PIN dan biometrik memerlukan PIN saat ini. Setelah lima kesalahan, tunggu 30 detik untuk mencoba PIN lagi.
 
-Kunci berlaku untuk kedua ruang dan seluruh akun di profil browser ini. Saat aktif, aplikasi terkunci setiap dibuka atau dimuat ulang. Tampilan disembunyikan saat masuk latar belakang. Setelah satu menit di latar belakang, verifikasi ulang diperlukan. PIN tetap tersedia jika pengguna membatalkan WebAuthn atau autentikator tidak tersedia.
+Kunci berlaku untuk seluruh akun di profil browser ini. Saat aktif, aplikasi terkunci setiap dibuka atau dimuat ulang. Tampilan disembunyikan saat masuk latar belakang. Setelah satu menit di latar belakang, verifikasi ulang diperlukan. PIN tetap tersedia jika pengguna membatalkan WebAuthn atau autentikator tidak tersedia.
 
 PIN menggunakan PBKDF2-SHA-256 dengan 600.000 iterasi dan salt acak 16 byte. WebAuthn meminta autentikator platform dengan verifikasi pengguna wajib. Perangkat menentukan metode verifikasi, termasuk kemungkinan kode layar. Kunci publik, ID kredensial, salt, hash PIN dan pembatasan percobaan hanya disimpan lokal, terpisah dari data transaksi, backup dan sinkronisasi SakuKita. Pengelola kredensial sistem dapat memiliki pengaturan sinkronisasi sendiri.
 

@@ -28,7 +28,7 @@ function monthlyReport(entries){
  }))
  return {title,k,total,average:dailyAverage(total,month),other,selected,previous,last,days,active:dates.size,peak,peakDay,ranked,
   count:filter?selected.length:entries.length,period:month,name:monthTitle(month),year:month.slice(0,4),
-  room:space?'Keluarga':'Pribadi',lastName:monthTitle(last),
+  room:'Pribadi',lastName:monthTitle(last),
   change:previous?(total>previous?'+':'')+reportPercent((total-previous)*100/previous):'—'}
 }
 function statisticsPage(entries){

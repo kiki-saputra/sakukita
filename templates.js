@@ -71,7 +71,7 @@ function nameTemplate(id){
  const editor=document.createElement('dialog')
  editor.className='templateEditor'
  editor.innerHTML=`<h2>${current?'Ubah':'Simpan'} template</h2>
- <small>${space?'Keluarga':'Pribadi'} · ${kind?'Pendapatan':'Pengeluaran'}</small>
+ <small>Pribadi · ${kind?'Pendapatan':'Pengeluaran'}</small>
  <h3>${money(data.amount)}</h3><p>${esc(category)} · ${esc(walletName(data))}</p>
  <form><label>Nama template<input id=templateName required maxlength=60 autofocus value="${esc(current?.name??data.note.slice(0,60))}" placeholder="Misalnya, makan siang"></label>
  <small>Hanya template yang disimpan. Transaksi belum dicatat.</small>
@@ -83,7 +83,7 @@ function nameTemplate(id){
   e.preventDefault()
   const name=$('#templateName').value.trim()
   if(!name)return alert('Isi nama template.')
-  if(roomTemplates().some(t=>t.id!==id&&t.name.toLowerCase()===name.toLowerCase()))return alert('Nama sudah dipakai di ruang ini. Gunakan nama lain atau ubah template yang ada.')
+  if(roomTemplates().some(t=>t.id!==id&&t.name.toLowerCase()===name.toLowerCase()))return alert('Nama sudah dipakai. Gunakan nama lain atau ubah template yang ada.')
   const item={...data,name,id:id??uid()}
   if(current)Object.assign(current,item)
   else (db.templates??=[]).push(item)

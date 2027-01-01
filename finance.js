@@ -58,7 +58,7 @@ function pocketPanel(){
 function transferHistory(){
  const names=new Map(pockets().map(w=>[w.id,esc(w.name)]))
  const sorted=spaceTransfers().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)
- pop('Riwayat transfer',`<small>Semua bulan · ${space?'Keluarga':'Pribadi'}. Ketuk untuk mengubah atau menghapus.</small>
+ pop('Riwayat transfer',`<small>Semua bulan · Pribadi. Ketuk untuk mengubah atau menghapus.</small>
  ${sorted.map(t=>`<button class="entry walletEntry" onclick="transferForm(${t.id})">
  <span>${names.get(t.from)} → ${names.get(t.to)}<small>${dateLabel(t.date)}${t.note?' · '+esc(t.note):''}</small></span>
  <b>${money(t.amount)} ›</b></button>`).join('')}`)
@@ -70,7 +70,7 @@ function transferForm(id){
  const options=selected=>wallets.map(w=>`<option value="${w.id}" ${selected===w.id?'selected':''}>${esc(w.name)}</option>`).join('')
  const balances=walletBalances(id)
  pop(current?'Edit transfer':'Transfer antar dompet',`<form id=transferForm>
- <small>${space?'Keluarga':'Pribadi'} · Saldo total tetap. Transfer tidak dihitung sebagai pemasukan atau pengeluaran.</small>
+ <small>Pribadi · Saldo total tetap. Transfer tidak dihitung sebagai pemasukan atau pengeluaran.</small>
  <label>Dari<select id=sourceWallet>${options(current?.from??0)}</select></label>
  <label>Ke<select id=targetWallet>${options(current?.to??wallets[1].id)}</select></label>
  <label>Nominal (Rp)<input id=moveAmount type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 placeholder="0" value="${current?.amount??''}"></label>

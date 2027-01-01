@@ -82,7 +82,7 @@ const cloud = (() => {
    ${!loggedIn?`<button class="wide cta" onclick="cloud.login()">Masuk dengan Google</button>
     <form id=emailLogin><label>Email<input required type=email autocomplete=email></label>
     <button class=wide>Kirim tautan masuk</button></form>`:!account?`
-    <p>Aktifkan untuk sinkronisasi otomatis kedua ruang dan preferensi. Data lokal lama tetap terpisah. Gunakan perangkat pribadi.</p>
+    <p>Aktifkan untuk sinkronisasi otomatis data dan preferensi. Data lokal lama tetap terpisah. Gunakan perangkat pribadi.</p>
     <button class="wide cta" onclick="cloud.connect()">Buka data akun</button>`:`
     <button class="wide cta" onclick="cloud.sync()">Sinkronkan sekarang</button>
     <small>Perubahan disimpan lokal lalu disinkronkan saat aplikasi terbuka. Perangkat ini menyimpan salinan offline.</small>`}
@@ -122,7 +122,7 @@ const cloud = (() => {
    const server=await remote(id)
    if(!unchanged()||user?.id!==id)return
    if(!localStorage.getItem(copyKey)){
-    if(!server&&!confirm('Akun '+user.email+' masih kosong. Salin seluruh data lokal termasuk ruang Keluarga dan preferensi ke akun ini? Batal untuk tetap lokal.'))return
+    if(!server&&!confirm('Akun '+user.email+' masih kosong. Salin seluruh data lokal termasuk arsip lama dan preferensi ke akun ini? Batal untuk tetap lokal.'))return
     if(server&&!confirm('Buka data cloud '+user.email+'? Catatan lokal lama tetap tersedia saat kembali ke mode lokal.'))return
     const snapshot=server||{payload:JSON.parse(data()||initialData),revision:0,dirty:true}
     if(!validData(snapshot.payload))throw Error('invalid')

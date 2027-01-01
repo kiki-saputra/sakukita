@@ -1,6 +1,6 @@
 // Build the same period and group definitions for both offline export formats.
 function exportMenu(){
- pop('Ekspor laporan',`<h3>${space?'Keluarga':'Pribadi'}</h3>
+ pop('Ekspor laporan',`<h3>Pribadi</h3>
  <label>Periode<select id=reportPeriod><option value="month">${label(month)}</option><option value="year">Tahun ${month.slice(0,4)}</option><option value="all">Semua periode</option></select></label>
  <label>Dompet<select id=reportPocket><option value="">Semua dompet</option>${pockets().map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></label>
  <small>Ringkasan, rekap bulanan dan jurnal transaksi. Jadwal otomatis dihitung sesuai periode, sampai hari ini untuk semua periode.</small>
@@ -28,11 +28,11 @@ function reportModel(data,scope){
 async function makeReport(format){
  const status=$('dialog [role=status]')
  const id=$('#reportPocket').value,range=$('#reportPeriod').value
- const scope=[$('#reportPeriod').selectedOptions[0].text,space?'Keluarga':'Pribadi',$('#reportPocket').selectedOptions[0].text].join('  /  ')
+ const scope=[$('#reportPeriod').selectedOptions[0].text,'Pribadi',$('#reportPocket').selectedOptions[0].text].join('  /  ')
  const data=(range==='month'?rows():range==='year'?Array.from({length:12},(_,i)=>rows(month.slice(0,5)+String(i+1).padStart(2,'0'))).flat():
  rows('').concat(db.rows.filter(r=>r.space===space&&r.date.slice(0,10)>today)))
  .filter(r=>id===''||(r.pocket??0)===+id).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({...r,accountName:walletName(r)}))
- const name='SakuKita-'+(range==='all'?'semua':range==='year'?month.slice(0,4):month)+'-'+(space?'keluarga':'pribadi')+'.'+format
+ const name='SakuKita-'+(range==='all'?'semua':range==='year'?month.slice(0,4):month)+'-pribadi.'+format
  status.textContent='Menyiapkan berkas…'
  try{
   const model=reportModel(data,scope)

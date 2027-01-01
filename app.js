@@ -1,14 +1,43 @@
 
 const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>'Rp '+Math.round(n).toLocaleString('id-ID'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),iso=t=>new Date(t-t.getTimezoneOffset()*60000).toISOString(),today=iso(new Date()).slice(0,10)
-let db=JSON.parse(localStorage.sakukitaWebV1||'{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
+const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'
+let db=JSON.parse(localStorage.sakukitaWebV1||initialData),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
-const key=()=>space+month,save=()=>{localStorage.sakukitaWebV1=JSON.stringify(db);render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;if(!d.open)d.showModal();d.scrollTop=0}
+const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;if(!d.open)d.showModal();d.scrollTop=0}
 function go(i){filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
 function change(i){space=i;go(page)}
 function shift(n){month=offset(n);go(page)}
 function periodPick(){pop('Pilih bulan','<input type=month value="'+month+'" onchange="if(this.value){month=this.value;d.close();go(page)}"><button class="wide cta" onclick="month=today.slice(0,7);d.close();go(page)">Bulan ini</button>')}
-function list(a){return a.map(r=>`<button class=entry onclick="edit(${r.id},0,'${r.virtual||""}')"><span>${esc(r.note||r.cat)}<small>${r.date.slice(0,10)} · ${esc(r.cat)}</small></span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||'<section class=center><div class=receipt>•‿•</div><p>Belum ada catatan.</p><button class=link onclick="add()">Mulai sekarang →</button></section>'}
+let stored=localStorage.sakukitaWebV1
+function persist(){
+ if(localStorage.sakukitaWebV1!==stored){
+  db=JSON.parse(localStorage.sakukitaWebV1||initialData)
+  stored=localStorage.sakukitaWebV1
+  render()
+  alert('Data berubah di jendela lain. Periksa catatan sebelum mencoba lagi.')
+  return false
+ }
+ try{
+  const next=JSON.stringify(db)
+  localStorage.setItem('sakukitaWebV1',next)
+  stored=next
+  return true
+ }catch{
+  db=JSON.parse(stored||initialData)
+  alert('Belum tersimpan. Periksa ruang penyimpanan perangkat.')
+  return false
+ }
+}
+function matchKey(r){
+ const name=r.note.toLowerCase().replace(/[^a-z0-9]/g,'')
+ return [r.space,r.kind,r.date.slice(0,10),r.amount,name||r.cat].join('|')
+}
+function list(a){
+ const counts=new Map()
+ for(const r of a)counts.set(matchKey(r),(counts.get(matchKey(r))||0)+1)
+ return a.map(r=>`<button class=entry onclick="edit(${r.id},0,'${r.virtual||""}')"><span>${esc(r.note||r.cat)}<small>${r.date.replace('T',' ')} · ${esc(r.cat)}</small>${counts.get(matchKey(r))>1?'<small class="similar">Periksa · catatan serupa</small>':''}</span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||'<section class=center><div class=receipt>•‿•</div><p>Belum ada catatan.</p><button class=link onclick="add()">Mulai sekarang →</button></section>'}
 function render(){
+ try{localStorage.sakukitaView=JSON.stringify({space,month,page})}catch{}
 document.body.classList.toggle('light',!!db.light)
 $('#period').innerHTML=`<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${tabs(['Pribadi','Keluarga'],space,'change')}</div><button onclick="shift(-1)">‹</button><button onclick="periodPick()">${label(month)} ▾</button><button onclick="shift(1)">›</button></div>${space?'<small>Ruang keluarga lokal · hanya di perangkat ini</small>':''}`
 const navigation=[
@@ -47,6 +76,10 @@ $('form').onsubmit=e=>{
  const date=$('#when').value
  if(!validDate(date))return alert('Periksa tanggal dan jam.')
  const value={id:virtual?uid():id||uid(),space,date,amount:+$('#amt').value,note:$('#note').value,kind,cat:(kind?inc:cats)[cat]}
+ if(!id){
+  const matches=rows(date.slice(0,7)).filter(x=>matchKey(x)===matchKey(value))
+  if(matches.length&&!confirm('Sudah ada '+matches.length+' catatan serupa pada '+date.slice(0,10)+' sebesar '+money(value.amount)+'. Pilih Batal untuk kembali tanpa menyimpan, atau OK jika ini transaksi berbeda.'))return
+ }
  if(r?.payment)value.payment=r.payment
  else if(virtual||r?.occurrence)value.occurrence=virtual?id+'@'+virtual:r.occurrence
  else {
@@ -57,7 +90,17 @@ $('form').onsubmit=e=>{
  }
  db.rows=db.rows.filter(x=>x.id!==value.id)
  db.rows.push(value)
- month=date.slice(0,7);d.close();save();if(page===0&&!date.startsWith(today))go(1)
+ if(!persist())return
+ e.target.onsubmit=null
+ month=date.slice(0,7)
+ d.close()
+ go(1)
+ const saved=document.createElement('button')
+ saved.className='wide cta'
+ saved.textContent='✓ Tersimpan · '+money(value.amount)+' · '+date.slice(0,10)
+ saved.onclick=()=>edit(value.id)
+ main.prepend(saved)
+
 }
 }
 function profile(){pop('Profil','<input id=name maxlength=24 value="'+esc(db.name)+'"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
@@ -266,6 +309,12 @@ function searchRows(){
  found.sort((a,b)=>b.date.localeCompare(a.date))
  results.innerHTML='<small>'+first+' – '+last+' · '+found.length+' catatan</small>'+(found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
 }
+try{
+ const view=JSON.parse(localStorage.sakukitaView||'null')
+ if(view&&spaceOK(view.space)&&validMonth(view.month)&&[0,1,4,5].includes(view.page)){
+  space=view.space;month=view.month;page=view.page
+ }
+}catch{}
 render()
 
 function receiptDraft(text){

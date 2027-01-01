@@ -56,7 +56,9 @@ const cloud = (() => {
     addEventListener('online',queue)
     addEventListener('offline',()=>report('Offline · data di perangkat'))
     addEventListener('focus',queue)
-    setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},60000)
+    addEventListener('pageshow',queue)
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)queue()})
+    setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},30000)
     queue()
    }else if(user&&new URL(location.href).searchParams.has('cloud'))menu()
   }catch{lastError='Koneksi gagal. Periksa konfigurasi dan internet.';report(lastError)}
@@ -90,6 +92,11 @@ const cloud = (() => {
     <button class="wide cta" onclick="cloud.sync()">Sinkronkan sekarang</button>
     <small>Perubahan disimpan lokal lalu disinkronkan saat aplikasi terbuka. Perangkat ini menyimpan salinan offline.</small>`}
     ${conflict&&loggedIn?'<button class=wide onclick="cloud.resolve(true)">Pakai versi cloud</button><button class=wide onclick="cloud.resolve(false)">Pakai versi perangkat</button>':''}
+    <details class=scanHint><summary>Hubungkan perangkat lain</summary>
+    <p>Di perangkat kedua buka SakuKita → Atur → Cloud. Masukkan URL dan kunci publik berikut, lalu masuk dengan akun yang sama dan pilih Buka data akun.</p>
+    <label>Project URL<input readonly onclick="this.select()" value="${esc(config.url)}"></label>
+    <label>Publishable key<input readonly onclick="this.select()" value="${esc(config.key)}"></label>
+    <small>Data lokal di perangkat kedua tetap terpisah. Perubahan diperiksa saat aplikasi aktif, maksimal setiap 30 detik jika online. Tunggu status tersinkron sebelum berpindah perangkat.</small></details>
     <button class=wide onclick="backup()">Unduh backup JSON</button>
     ${account&&localStorage.getItem('saku.conflict.'+active)?'<button class=wide onclick="cloud.archive(false)">Backup konflik terakhir · perangkat</button><button class=wide onclick="cloud.archive(true)">Backup konflik terakhir · cloud</button>':''}
     ${account||user?'<button class=wide onclick="cloud.leave()">Keluar ke mode lokal</button>':'<button class=link onclick="cloud.reset()">Ganti proyek</button>'}`)

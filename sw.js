@@ -3,7 +3,7 @@ const assets = ['./','./app.js','./style.css','./install.js','./manifest.webmani
 const root = self.registration.scope
 const urls = assets.map(path => new URL(path, root).href)
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()))
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(urls.map(url => new Request(url, {cache:'reload'})))).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', event => {
@@ -15,7 +15,7 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName)
     try {
       const response = await fetch(request)
-      if (response.ok && !response.redirected && !url.search) {
+      if (response.ok && !response.redirected && (!url.search || url.search === '?v=9')) {
         await cache.put(key, response.clone()).catch(() => {})
       }
       return response

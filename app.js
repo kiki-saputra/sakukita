@@ -36,7 +36,13 @@ function list(a){
  const counts=new Map()
  for(const r of a)counts.set(matchKey(r),(counts.get(matchKey(r))||0)+1)
  return a.map(r=>`<button class=entry onclick="edit(${r.id},0,'${r.virtual||""}')"><span>${esc(r.note||r.cat)}<small>${r.date.replace('T',' ')} · ${esc(r.cat)}</small>${counts.get(matchKey(r))>1?'<small class="similar">Periksa · catatan serupa</small>':''}</span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||'<section class=center><div class=receipt>•‿•</div><p>Belum ada catatan.</p><button class=link onclick="add()">Mulai sekarang →</button></section>'}
+const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate
+const easing='cubic-bezier(.2,.75,.25,1)'
+let lastPage
 function render(){
+ const oldTab=$('nav .on')?.getBoundingClientRect().left
+ const oldAmount=$('main .big')?.textContent
+
  try{localStorage.sakukitaView=JSON.stringify({space,month,page})}catch{}
 document.body.classList.toggle('light',!!db.light)
 $('#period').innerHTML=`<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${tabs(['Pribadi','Keluarga'],space,'change')}</div><button onclick="shift(-1)">‹</button><button onclick="periodPick()">${label(month)} ▾</button><button onclick="shift(1)">›</button></div>${space?'<small>Ruang keluarga lokal · hanya di perangkat ini</small>':''}`
@@ -58,6 +64,22 @@ if(page===1)notesPage()
 if(page===4)main.innerHTML=tabs(['Semua','Pengeluaran','Pemasukan'],filter,'stats')+`<section class=paper><h1>Rapor ${label(month)}</h1><small>${a.length} catatan</small><hr><div class=center>${filter===2?'Pemasukan':'Pengeluaran'}<div class=big>${money(filter===2?income:out)}</div></div><hr>${filter?'':'Pemasukan '+money(income)+'<br>Selisih '+money(income-out)}</section>${breakdown(filter===2?1:0)}<section><h2>Bulan ini vs bulan lalu</h2>Pengeluaran bulan lalu · ${money(prev)}<p>Perubahan ${money(out-prev)}</p></section><section><h2>Perkiraan 3 bulan</h2><h2>${money(prev*3)}</h2><small>Jika tiap bulan sama dengan bulan lalu.</small></section>`
 if(page===5)main.innerHTML=`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo sampai ${today}</em><div class=big>${money(db.wallet[space]+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
  <button class="wide" onclick="walletHistory()">Rincian saldo</button><button class=cta onclick="wallet()">Atur saldo awal</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
+ const current=$('nav .on')
+ const amount=$('main .big')
+ if(motionAllowed()){
+  if(lastPage!==page){
+   main.getAnimations().forEach(a=>a.cancel())
+   main.animate([{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:190,easing})
+   if(oldTab!=null){
+    const delta=oldTab-current.getBoundingClientRect().left
+    current.style.setProperty('--start',delta+'px')
+    current.classList.add('moving')
+   }
+  }else if(amount&&amount.textContent!==oldAmount){
+   amount.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:190,easing})
+  }
+ }
+ lastPage=page
 }
 function trend(i){mode=i;render()}
 function stats(i){filter=i;render()}
@@ -71,6 +93,7 @@ function choose(i){cat=i;$('#categories').innerHTML=(kind?inc:cats).map((x,j)=>`
 function edit(id=0,k=0,virtual=''){
 let r=virtual?records(virtual).find(x=>x.id===id):db.rows.find(x=>x.id===id);kind=r?.kind??k
 pop(kind?'Berapa masuk?':'Berapa keluar?',`<form><label>Rupiah<input required type=number min=1 max=999999999999 id=amt style="font:36px Georgia;text-align:center" value="${r?.amount||''}"></label><div class=row>${[10,25,50,100].map(n=>'<button type=button onclick="$(\'#amt\').value='+n*1000+'">'+n+'rb</button>').join('')}</div><br><label>Tanggal dan jam<input id=when type=datetime-local required value="${r?.date||(month===today.slice(0,7)?today:month+'-01')+iso(new Date()).slice(10,16)}"></label><label>Catatan<input id=note value="${esc(r?.note||'')}"></label>${r?.payment?'<small>Pembayaran tagihan</small>':virtual||r?.occurrence?'<small>Perubahan hanya untuk bulan ini.</small>':repeatBox(r)}<h3>Kategori</h3><div class=grid id=categories></div><br>${id?'<button type=button class=wide onclick="erase('+id+',&quot;'+virtual+'&quot;)">Hapus catatan</button>':''}<footer><button type=button onclick="d.close()">Batal</button><button class=cta>Simpan ✓</button></footer></form>`)
+if(motionAllowed())document.querySelector('dialog form').animate([{opacity:.5,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:170,easing})
 choose(r?(kind?inc:cats).indexOf(r.cat):0)
 $('form').onsubmit=e=>{
  e.preventDefault()
@@ -97,8 +120,8 @@ $('form').onsubmit=e=>{
  d.close()
  go(1)
  const saved=document.createElement('button')
- saved.className='wide cta'
- saved.textContent='✓ Tersimpan · '+money(value.amount)+' · '+date.slice(0,10)
+ saved.className='wide cta saved'
+ saved.textContent='Tersimpan · '+money(value.amount)+' · '+date.slice(0,10)
  saved.onclick=()=>edit(value.id)
  main.prepend(saved)
 
@@ -314,8 +337,19 @@ function notesPage(expanded=false){
 }
 function togglePanel(){
  const panel=$('#advanced')
- panel.hidden=!panel.hidden
- $('#toggleFilters').setAttribute('aria-expanded',String(!panel.hidden))
+ const button=$('#toggleFilters')
+ const opening=button.getAttribute('aria-expanded')!=='true'
+ button.setAttribute('aria-expanded',String(opening))
+ if(!motionAllowed()){panel.hidden=!opening;return}
+ const start=panel.getBoundingClientRect().height
+ panel.getAnimations().forEach(a=>a.cancel())
+ panel.hidden=false
+ const height=panel.getBoundingClientRect().height
+ const effect=panel.animate([
+  {height:start+'px',opacity:start/height,overflow:'hidden'},
+  {height:(opening?height:0)+'px',opacity:opening?1:0,overflow:'hidden'}
+ ],{duration:190,easing})
+ effect.onfinish=()=>{if(button.getAttribute('aria-expanded')==='false')panel.hidden=true}
 }
 function searchRows(){
  const {query='',categoryFilter='',from='',until=''}=filters
@@ -391,6 +425,7 @@ function scanReceipt(){
    const file=field.files[0]
    if(!file)return
    field.value=''
+   status.classList.add('scanning')
    $('#shoot').disabled=$('#browse').disabled=true
    status.textContent='Menyiapkan foto…'
    let worker
@@ -430,6 +465,7 @@ function scanReceipt(){
    }catch{
     if(active())status.textContent='Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
    }finally{
+    status.classList.remove('scanning')
     if(worker)worker.terminate()
     if(active())$('#shoot').disabled=$('#browse').disabled=false
    }

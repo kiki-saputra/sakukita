@@ -1,25 +1,25 @@
 
 const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>'Rp '+Math.round(n).toLocaleString('id-ID'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),iso=t=>new Date(t-t.getTimezoneOffset()*60000).toISOString(),today=iso(new Date()).slice(0,10)
 const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'
-let db=JSON.parse(localStorage.sakukitaWebV1||initialData),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
+let db=JSON.parse(cloud.data()||initialData),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
 const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;if(!d.open)d.showModal();d.scrollTop=0}
 function go(i){filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
 function change(i){space=i;go(page)}
 function shift(n){month=offset(n);go(page)}
 function periodPick(){pop('Pilih bulan','<input type=month value="'+month+'" onchange="if(this.value){month=this.value;d.close();go(page)}"><button class="wide cta" onclick="month=today.slice(0,7);d.close();go(page)">Bulan ini</button>')}
-let stored=localStorage.sakukitaWebV1
+let stored=cloud.data()
 function persist(){
- if(localStorage.sakukitaWebV1!==stored){
-  db=JSON.parse(localStorage.sakukitaWebV1||initialData)
-  stored=localStorage.sakukitaWebV1
+ if(cloud.data()!==stored){
+  db=JSON.parse(cloud.data()||initialData)
+  stored=cloud.data()
   render()
   alert('Data berubah di jendela lain. Periksa catatan sebelum mencoba lagi.')
   return false
  }
  try{
   const next=JSON.stringify(db)
-  localStorage.setItem('sakukitaWebV1',next)
+  cloud.write(next)
   stored=next
   return true
  }catch{
@@ -129,7 +129,7 @@ $('form').onsubmit=e=>{
 }
 function profile(){pop('Profil','<input id=name maxlength=24 value="'+esc(db.name)+'"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#name').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi','<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="db.light=!db.light;save()">Ganti tema terang / gelap</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Catatan disimpan di perangkat ini. Menghapus data aplikasi juga menghapus catatan.</small>')}
+function settings(){pop('Preferensi','<button class="wide cta" onclick="cloud.menu()">Cloud dan sinkronisasi</button><button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="db.light=!db.light;save()">Ganti tema terang / gelap</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -146,10 +146,10 @@ function validData(x){
  collection(x.rows,r=>repeatOK(r)&&['payment','occurrence'].every(k=>!(k in r)||validRef(r[k]))&&spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
  collection(x.bills,b=>(!('cat' in b)||cats.includes(b.cat))&&repeatOK(b)&&typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')
 }
-function backup(){
+function backup(snapshot=db,suffix=''){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'sakukitaWebV1',data:db},null,2)],{type:'application/json'}))
- a.download='SakuKita-'+today+'.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'sakukitaWebV1',data:snapshot},null,2)],{type:'application/json'}))
+ a.download='SakuKita-'+today+(suffix?'-'+suffix:'')+'.json'
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -164,7 +164,7 @@ function restorePicker(){
    const x=payload.format==='sakukitaWebV1'?payload.data:payload
    if(!validData(x))throw Error()
    if(!msg.isConnected||!d.open||!confirm('Ganti semua data Pribadi dan Keluarga dengan '+x.rows.length+' transaksi dan '+x.bills.length+' tagihan dari backup?'))return
-   localStorage.setItem('sakukitaWebV1',JSON.stringify(x))
+   cloud.write(JSON.stringify(x))
    location.reload()
   }catch{msg.textContent='Backup tidak valid atau penyimpanan penuh. Data lama tetap aman.'}
   finally{e.target.value=''}

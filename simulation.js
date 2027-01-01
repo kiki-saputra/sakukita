@@ -13,7 +13,7 @@ function salaryScreen(){
  <form id=salary onsubmit="event.preventDefault();storePlan()" oninput="forecast()">
  <label>Skenario<select id=planList onchange="loadPlan(this.value)">
  <option value="">Rencana baru</option>${plans.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
- <label>Gaji bulanan (Rp)<input id=pay type=number min=1 max=${planMax} required inputmode=numeric placeholder="Contoh 4000000"></label>
+ <label>Gaji bulanan (Rp)<input id=pay type=text inputmode="numeric" data-rp data-min=1 data-max=${planMax} required placeholder="Contoh 4000000"></label>
  <section id=forecast aria-live=polite>Masukkan gaji untuk melihat pembagian.</section>
  <h2>Rencana pengeluaran</h2>
  <div id=expenses>${expenseField()}</div>
@@ -29,7 +29,7 @@ function expenseField(i={name:'',amount:'',cat:'Rumah'}){
  <input aria-label="Kebutuhan" placeholder="Misalnya kos" maxlength=70 value="${esc(i.name)}">
  <button type=button aria-label="Hapus kebutuhan" onclick="this.closest('.expenseField').remove();forecast()">×</button></div>
  <div class=row><select aria-label="Kategori">${cats.map(c=>`<option ${c===i.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
- <input type=number min=0 max=${planMax} inputmode=numeric aria-label="Biaya" placeholder="Rp" value="${i.amount}"></div></div>`
+ <input type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} aria-label="Biaya" placeholder="Rp" value="${i.amount}"></div></div>`
 }
 function addExpense(){
  $('#expenses').insertAdjacentHTML('beforeend',expenseField())
@@ -37,16 +37,17 @@ function addExpense(){
 }
 function loadPlan(id){
  const p=db.plans?.find(p=>p.space===space&&p.id===+id)
- $('#pay').value=p?.pay??''
+ setRupiah($('#pay'),p?.pay??'')
  $('#planName').value=p?.name??''
  $('#removePlan').hidden=!p
  $('#expenses').innerHTML=p?p.items.map(expenseField).join(''):expenseField()
+ initRupiah($('#expenses'))
  forecast()
 }
 function forecast(){
- const pay=+$('#pay').value
+ const pay=rupiahValue($('#pay'))
  const items=Array.from(document.querySelectorAll('.expenseField'),el=>({
-  name:el.querySelector('input').value.trim(),cat:el.querySelector('select').value,amount:+el.querySelector('[type=number]').value
+  name:el.querySelector('input').value.trim(),cat:el.querySelector('select').value,amount:rupiahValue(el.querySelector('[data-rp]'))
  }))
  const total=items.reduce((a,i)=>a+i.amount,0),left=pay-total
  const percent=n=>(100*n/pay).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'
@@ -97,11 +98,11 @@ function purchasePlan(){
  const now=new Date(today+'T12:00'),end=new Date(now.getFullYear(),now.getMonth()+1,1,12)
  const days=new Date(end-86400000).getDate()-now.getDate()
  const average=sum(history.filter(r=>r.date.startsWith(today.slice(0,7))&&!r.payment))/now.getDate()
- const field=(id,title,value='')=>`<label>${title}<input id="${id}" type=number min=0 max=${planMax} inputmode=numeric placeholder="Rp" value="${value}"></label>`
+ const field=(id,title,value='')=>`<label>${title}<input id="${id}" type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} placeholder="Rp" value="${value}"></label>`
  pop('Kalau aku beli…',`<small>Saldo hari ini · ${money(balance)}. Simulasi saja, saldo tetap.</small>
  <form id=purchase onsubmit="return false">
  ${field('price','Harga barang')}
- <input type=range aria-label="Geser harga" id=slider min=0 max="${Math.max(balance,1000000)}" value=0 step=1000>
+ <input type=range aria-label="Geser harga" id=slider min=0 max="${Math.min(planMax,Math.max(balance,1000000))}" value=0 step=1000>
  <div id=decision aria-live=polite></div>
  <label>Gajian berikutnya<input id=payday required type=date min="${iso(new Date(now.getTime()+86400000)).slice(0,10)}" max="${iso(new Date(now.getTime()+365*86400000)).slice(0,10)}" value="${iso(end).slice(0,10)}"></label>
  ${field('reserve','Target uang yang disisihkan')}
@@ -111,16 +112,16 @@ function purchasePlan(){
  </form>`)
  const endBills=dueBills(iso(new Date(end-86400000)).slice(0,10)).reduce((n,b)=>n+b.amount,0)
  $('#purchase').oninput=e=>{
-  if(e?.target.id==='slider')$('#price').value=$('#slider').value
-  else $('#slider').value=$('#price').value
+  if(e?.target.id==='slider')setRupiah($('#price'),$('#slider').value)
+  else $('#slider').value=rupiahValue($('#price'))
   if(!$('#purchase').checkValidity()){
    for(const id of ['decision','projection','savingResult','duration'])$('#'+id).textContent='Periksa tanggal dan nominal.'
    return
   }
-  const price=+$('#price').value,cut=+$('#cut').value,deposit=+$('#deposit').value
+  const price=rupiahValue($('#price')),cut=rupiahValue($('#cut')),deposit=rupiahValue($('#deposit'))
   const until=$('#payday').value,count=(Date.parse(until)-Date.parse(today))/86400000
   const bills=dueBills(until).filter(b=>b.date<until).reduce((n,b)=>n+b.amount,0)
-  const free=balance-price-bills-Number($('#reserve').value)
+  const free=balance-price-bills-rupiahValue($('#reserve'))
   $('#decision').innerHTML=`<section><small>Saldo setelah beli · ${money(balance-price)}</small>
   <small>Tagihan belum dibayar sebelum gajian · ${money(bills)}</small>
   <h3>${free<0?'Kurang':'Uang bebas'} ${money(Math.abs(free))}</h3>

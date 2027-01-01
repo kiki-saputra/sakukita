@@ -60,3 +60,10 @@ Di Catatan, ketuk kepala tanggal untuk membuka atau menutup daftarnya. Angka har
 Pilih + → Transfer antar dompet atau Budgeting → Transfer. Gunakan dua dompet berbeda dalam ruang yang sama. Saldo ditampilkan setelah memperhitungkan transfer. Jika saldo asal akan minus atau ada transfer serupa, periksa konfirmasi sebelum menyimpan.
 
 Buka Budgeting → Riwayat transfer untuk mengedit atau menghapus. Setiap transfer disimpan satu kali dalam data ruang terkait dan ikut dalam backup JSON serta sinkronisasi akun. Transfer tidak mengubah saldo gabungan, pemasukan, pengeluaran, budget, atau jumlah transaksi di laporan.
+
+### Nominal dan template transaksi
+Kolom rupiah menerima angka atau teks seperti Rp 12.500. Titik ribuan hanya untuk tampilan. Tombol 000 mengalikan nominal dengan 1.000 dan nonaktif jika hasilnya melebihi Rp999.999.999.999.
+
+Gunakan + Simpan template di form transaksi untuk menyimpan isian tanpa mencatat transaksi. Di form baru, pilih template untuk mengisi jenis, kategori, nominal, dompet dan catatan. Tanggal dan jam mengikuti waktu sekarang. Pengulangan tidak ikut tersalin. Tekan Simpan untuk mencatat transaksi, atau sesuaikan isian lalu pilih Ubah template untuk menyimpan perubahan template. Hapus template tidak menghapus transaksi lama.
+
+Template Pribadi dan Keluarga terpisah. Template masuk dalam backup JSON dan sinkronisasi saat mode akun aktif.

@@ -14,7 +14,7 @@ function appearance(){
  ${[['dark','Gelap'],['light','Terang'],['system','Ikuti perangkat']].map(([k,n])=>`<option value="${k}" ${k===current?'selected':''}>${n}</option>`).join('')}</select></label>
  <h3>Warna aksen</h3><div class=swatches>${Object.entries(accents).map(([k,v])=>`<label><input type=radio name=tint value="${k}" style="background:${v}" ${k===(db.accent||'Biru')?'checked':''}>${k}</label>`).join('')}</div>
  <button class="wide cta">Terapkan</button></form>`)
- $('form').onsubmit=e=>{
+ $('dialog form').onsubmit=e=>{
   e.preventDefault()
   db.theme=$('#theme').value
   db.light=db.theme==='light'
@@ -73,7 +73,7 @@ function transferForm(id){
  <small>${space?'Keluarga':'Pribadi'} · Saldo total tetap. Transfer tidak dihitung sebagai pemasukan atau pengeluaran.</small>
  <label>Dari<select id=sourceWallet>${options(current?.from??0)}</select></label>
  <label>Ke<select id=targetWallet>${options(current?.to??wallets[1].id)}</select></label>
- <label>Nominal (Rp)<input id=moveAmount type=number required min=1 max=999999999999 inputmode=numeric placeholder="0" value="${current?.amount??''}"></label>
+ <label>Nominal (Rp)<input id=moveAmount type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 placeholder="0" value="${current?.amount??''}"></label>
  <div id=movePreview aria-live=polite></div>
  <label>Tanggal<input id=moveDate required type=date min="1000-01-01" max="${today}" value="${current?.date||today}"></label>
  <label>Catatan (opsional)<input id=moveNote maxlength=120 value="${esc(current?.note||'')}"></label>
@@ -84,7 +84,7 @@ function transferForm(id){
  function preview(){
   for(const option of target.options)option.disabled=option.value===source.value
   if(target.value===source.value)target.value=wallets.find(w=>w.id!==+source.value).id
-  const value=amount.validity.valid?+amount.value:0
+  const value=amount.validity.valid?rupiahValue(amount):0
   const after=balances.get(+source.value)-value
   $('#movePreview').innerHTML=`<small>Saldo hari ini setelah transfer</small>
   ${[[source,after],[target,balances.get(+target.value)+value]].map(([field,n])=>`<div><span>${esc(field.selectedOptions[0].text)}</span><b>${money(n)}</b></div>`).join('')}`
@@ -98,7 +98,7 @@ function transferForm(id){
  }
  form.onsubmit=e=>{
   e.preventDefault()
-  const from=+source.value,to=+target.value,value=+amount.value,date=$('#moveDate').value
+  const from=+source.value,to=+target.value,value=rupiahValue(amount),date=$('#moveDate').value
   if(!positive(value)||from===to||!balances.has(from)||!balances.has(to)||!validDate(date+'T00:00')||date>today)return alert('Periksa dompet, nominal, dan tanggal.')
   if(spaceTransfers().some(t=>t.id!==id&&t.date===date&&t.amount===value&&t.from===from&&t.to===to)&&
    !confirm('Sudah ada transfer serupa pada tanggal ini. Simpan sebagai transfer terpisah?'))return
@@ -115,13 +115,13 @@ function pocketEdit(id){
  const current=pockets().find(w=>w.id===id)
  pop(current?'Edit dompet':'Tambah dompet',`<form>
  <label>Nama dompet<input id=pName maxlength=40 required value="${esc(current?.name||'')}" placeholder="BCA, DANA, GoPay…"></label>
- <label>Saldo awal (Rp)<input id=pOpening type=number required min=0 max=999999999999 value="${current?.opening||0}"></label>
+ <label>Saldo awal (Rp)<input id=pOpening type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${current?.opening||0}"></label>
  <button class="cta wide">Simpan</button></form>`)
- $('form').onsubmit=e=>{
+ $('dialog form').onsubmit=e=>{
   e.preventDefault()
   const name=$('#pName').value.trim()
   if(!name||pockets().some(w=>w.id!==id&&w.name.toLowerCase()===name.toLowerCase()))return alert('Isi nama dompet yang unik.')
-  const data={id:id||uid(),space,name,opening:+$('#pOpening').value}
+  const data={id:id||uid(),space,name,opening:rupiahValue($('#pOpening'))}
   if(current)Object.assign(current,data)
   else (db.pockets??=[]).push(data)
   d.close();save()
@@ -150,15 +150,15 @@ function loanPanel(){
 function addLoan(){
  pop('Utang & piutang',`<form><label>Jenis<select><option>Utang · aku meminjam</option><option>Piutang · aku meminjamkan</option></select></label>
  <label>Nama atau keterangan<input required maxlength=80></label>
- <label>Nominal (Rp)<input type=number min=1 max=999999999999 required></label>
+ <label>Nominal (Rp)<input type=text inputmode="numeric" data-rp data-min=1 data-max=999999999999 required></label>
  <label>Jatuh tempo (opsional)<input type=date></label>
  <small>Buku terpisah. Pencatatan dan cicilan tidak mengubah dompet.</small>
  <button class="cta wide">Simpan</button></form>`)
- $('form').onsubmit=e=>{
+ $('dialog form').onsubmit=e=>{
   e.preventDefault()
   const f=e.target
   if(!f[1].value.trim())return
-  ;(db.loans??=[]).push({space,id:uid(),type:f[0].selectedIndex,name:f[1].value.trim(),amount:+f[2].value,due:f[3].value,payments:[]})
+  ;(db.loans??=[]).push({space,id:uid(),type:f[0].selectedIndex,name:f[1].value.trim(),amount:rupiahValue(f[2]),due:f[3].value,payments:[]})
   d.close();save()
  }
 }
@@ -168,13 +168,13 @@ function loanDetails(id){
  pop(l.type?'Piutang':'Utang',`<h3>${esc(l.name)}</h3><p>Sisa ${money(left)} dari ${money(l.amount)}</p>
  <progress max="${l.amount}" value="${l.amount-left}"></progress>
  ${l.payments.map(p=>`<p>${p.date} · ${money(p.amount)}</p>`).join('')}
- ${left?`<form><label>Catat pembayaran (Rp)<input type=number required min=1 max="${left}" value="${left}"></label>
+ ${left?`<form><label>Catat pembayaran (Rp)<input type=text inputmode="numeric" data-rp required data-min=1 data-max="${left}" value="${left}"></label>
  <small>Pembayaran ini tidak mengubah saldo dompet.</small><button class="wide cta">Simpan pembayaran</button></form>`:'<b>Lunas ✓</b>'}
  ${l.payments.length?'<button id=undoPayment class=wide>Batalkan pembayaran terakhir</button>':''}
  <button id=removeLoan class=link>Hapus catatan</button>`)
- if(left)$('form').onsubmit=e=>{
+ if(left)$('dialog form').onsubmit=e=>{
   e.preventDefault()
-  l.payments.push({amount:+e.target[0].value,date:iso(new Date()).slice(0,10)})
+  l.payments.push({amount:rupiahValue(e.target[0]),date:iso(new Date()).slice(0,10)})
   d.close();save()
  }
  if($('#undoPayment'))$('#undoPayment').onclick=()=>{if(confirm('Batalkan pembayaran terakhir?')){l.payments.pop();d.close();save()}}

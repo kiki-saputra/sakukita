@@ -296,3 +296,40 @@ body>header .pill{display:flex;align-items:center;gap:7px;padding:10px 14px}
 #movePreview{background:var(--dayTint);padding:12px;margin-bottom:12px;border-radius:14px}
 #movePreview div{display:flex;justify-content:space-between;gap:8px;margin-top:5px;overflow-wrap:anywhere;font-size:14px}
 #movePreview b{max-width:60%;text-align:right}
+
+/* Transaction entry */
+dialog:has(#transaction){padding:14px 17px 18px}
+dialog:has(#transaction) header{padding:2px 0 10px}
+dialog:has(#transaction) header h2{margin:0;font:25px Rapor,Georgia,serif}
+#transaction{container-type:inline-size}
+#transaction input,#transaction select,.templateEditor input{color:var(--ink)}
+#transaction .amountBox{display:flex;align-items:center;gap:8px;padding:14px 0 8px}
+.amountBox span{padding:6px 10px;background:#ffedc4;color:#493724;border-radius:20px;font:16px Rapor,Georgia,serif}
+#amt{font:clamp(19px,calc(119cqw / var(--length)),49px)/1.1 Rapor,Georgia,serif;flex:1;background:transparent;letter-spacing:-.02em;text-align:center;border:0;border-bottom:2px solid var(--blue);border-radius:0;padding:4px 0;margin:0 12% 0 0;min-height:60px}
+#amt:focus{outline:0;border-bottom-width:3px}
+#amt:invalid:not(:placeholder-shown){border-color:#ef866d}
+.quickAmounts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
+.quickAmounts button{font:600 13px monospace;padding:12px 0;border-radius:24px}
+#tripleZero,#templateStrip .newTemplate{border:1px dashed var(--detail,var(--blue));color:var(--detail,var(--blue));background:none}
+#tripleZero:disabled{opacity:.5}
+#templateStrip{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#templateStrip button,#templateActions button{font-size:13px;border-radius:22px;padding:10px 12px;overflow-wrap:anywhere}
+#templateStrip [aria-pressed=true]{background:var(--blue);color:#14141a}
+#templateActions:not(:empty){margin-bottom:10px}
+#templateActions small{margin-bottom:4px}
+.transactionMeta{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:6px}
+.transactionMeta input,.transactionMeta select{padding:10px 5px;height:44px;max-width:100%}
+#transaction footer{gap:10px;padding-top:10px;bottom:-18px}
+#transaction #categories{margin:8px 0 18px}
+#transaction .grid button{overflow-wrap:anywhere}
+#transaction .grid b{color:#302924;width:min(12cqw,40px);height:min(12cqw,40px)}
+.templateEditor .row{margin-top:14px}
+.templateEditor p{overflow-wrap:anywhere}
+@container (max-width:335px){
+ .transactionMeta{grid-template-columns:1fr}
+ #amt{margin-right:5%}
+}
+@container (max-width:300px){
+ #categories.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #templateActions button{padding-inline:7px;font-size:12px}
+}

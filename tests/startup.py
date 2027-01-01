@@ -19,3 +19,19 @@ with sync_playwright() as p:
    t.click('#startup button')
    t.wait_for_selector('#flow')
   print(file,'OK')
+ t=b.new_page(timezone_id='Asia/Jakarta',locale='id-ID')
+ errors=[]
+ t.on('pageerror',lambda e:errors.append(str(e)))
+ t.goto('http://localhost:%s/'%server.server_port)
+ t.evaluate("""db.rows=[{id:123,space,kind:0,amount:37000,cat:'Minimarket',date:'2024-10-31T19:47',note:'Contoh'}];save()""")
+ original=t.evaluate('cloud.data()')
+ for month,days in [('2024-10',31),('2024-02',29),('2025-02',28),('2026-04',30)]:
+  for page in [1,4,5,0]:
+   t.evaluate("view=>localStorage.sakukitaView=JSON.stringify(view)",dict(space=0,month=month,page=page))
+   t.reload()
+   assert not errors,errors
+   assert t.is_visible('nav') and not t.query_selector('#startup')
+   assert t.evaluate('[month,page]')==[month,page]
+   assert t.evaluate('cloud.data()')==original
+   if page==5:assert t.locator('#calendar + .grid button').count()==days
+  print(month,'OK')

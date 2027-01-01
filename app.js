@@ -56,7 +56,8 @@ let budget=budgetPanel(a,limit,out)
 if(page===0)main.innerHTML=`<br><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em><h1>Halo, <i>${esc(db.name)}.</i></h1><section class=center><em>Sudah keluar · ${label(month)}</em> <button class=link onclick="db.hide=!db.hide;save()">◉</button><div class=big onclick="distribution()">${db.hide?'••••':money(out)} <small>Rincian kategori ⌄</small></div><hr>${budget}</section><div class=row><button class="feature yellow" onclick="edit()">✎<b>Catat cepat</b>Isi manual &nbsp; →</button><button class="feature purple" onclick="split()">▤<b>Split bill</b>Bagi rata &nbsp; →</button></div><section><h2>Arus kas</h2><small>Pengeluaran · ${['akumulasi per hari','per hari','per 7 hari','6 bulan terakhir'][mode]}</small><br>${tabs(['Bulan ini','Harian','Mingguan','Bulanan'],mode,'trend')}${values.some(Boolean)?'<div class=bars>'+values.map(v=>'<div title="'+money(v)+'" style="height:'+100*v/Math.max(...values)+'%"></div>').join('')+'</div><small>Puncak '+money(Math.max(...values))+'</small>':'<p class=center>Belum ada data buat tren.</p>'}</section><em>${month===today.slice(0,7)?'Hari ini':'Bulan pilihan'}</em>${list(month===today.slice(0,7)?a.filter(r=>r.date.startsWith(today)):a)}`
 if(page===1)notesPage()
 if(page===4)main.innerHTML=tabs(['Semua','Pengeluaran','Pemasukan'],filter,'stats')+`<section class=paper><h1>Rapor ${label(month)}</h1><small>${a.length} catatan</small><hr><div class=center>${filter===2?'Pemasukan':'Pengeluaran'}<div class=big>${money(filter===2?income:out)}</div></div><hr>${filter?'':'Pemasukan '+money(income)+'<br>Selisih '+money(income-out)}</section>${breakdown(filter===2?1:0)}<section><h2>Bulan ini vs bulan lalu</h2>Pengeluaran bulan lalu · ${money(prev)}<p>Perubahan ${money(out-prev)}</p></section><section><h2>Perkiraan 3 bulan</h2><h2>${money(prev*3)}</h2><small>Jika tiap bulan sama dengan bulan lalu.</small></section>`
-if(page===5)main.innerHTML=`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo dompet saat ini</em><div class=big>${money(db.wallet[space]+sum(rows(''),1)-sum(rows('')))}</div><button class=cta onclick="wallet()">Atur saldo awal</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
+if(page===5)main.innerHTML=`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo sampai ${today}</em><div class=big>${money(db.wallet[space]+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
+ <button class="wide" onclick="walletHistory()">Rincian saldo</button><button class=cta onclick="wallet()">Atur saldo awal</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
 }
 function trend(i){mode=i;render()}
 function stats(i){filter=i;render()}
@@ -274,18 +275,38 @@ function goalEdit(id){
   d.close();save()
  }
 }
+function walletHistory(){
+ const history=rows('')
+ pop('Rincian saldo',`<p>Saldo awal · ${money(db.wallet[space])}</p>
+ <p>Pemasukan · ${money(sum(history,1))}</p>
+ <p>Pengeluaran · ${money(sum(history))}</p>
+ <strong>Saldo · ${money(db.wallet[space]+sum(history,1)-sum(history))}</strong>
+ <hr><small>Semua bulan sampai ${today} · ${history.length} catatan</small>
+ ${history.length?list(history):'<p>Belum ada transaksi.</p>'}`)
+}
 let filters={}
+function allMonths(){
+ filters={query:filters.query,categoryFilter:filters.categoryFilter,all:true}
+ notesPage()
+}
+
 function notesPage(){
  const categories=new Set([...cats,...inc,...db.rows.filter(r=>r.space===space).map(r=>r.cat)])
- main.innerHTML=`<h1>Catatan</h1><section id=filters>
- <input id=query aria-label="Cari catatan" placeholder="Cari catatan atau kategori">
+ main.innerHTML=`<h1>Catatan</h1>
+ <div class="row tabs">
+ <button class="${filters.all?'':'active'}" onclick="go(1)">${label(month)}</button>
+ <button id=allMonths class="${filters.all?'active':''}" onclick="allMonths()">Semua bulan</button></div>
+ <section id=filters>
+ <input id=query aria-label="Cari catatan" placeholder="Cari nominal, catatan atau kategori" inputmode="search">
  <label>Kategori<select id=categoryFilter><option value="">Semua kategori</option>${[...categories].map(c=>'<option>'+esc(c)+'</option>').join('')}</select></label>
  <div class=row><label>Dari<input id=from type=date min="1000-01-01" max="9999-12-31"></label><label>Sampai<input id=until type=date min="1000-01-01" max="9999-12-31"></label></div>
  <button class=link onclick="go(1)">Reset ke bulan pilihan</button></section>
  <div id=results aria-live=polite></div>`
  for(const input of document.querySelectorAll('#filters input,#filters select')){
   input.value=filters[input.id]||''
-  input.oninput=()=>{filters[input.id]=input.value;searchRows()}
+  input.oninput=()=>{filters[input.id]=input.value
+   if(filters.all&&input.type==='date'){filters.all=false;notesPage();return}
+   searchRows()}
  }
  searchRows()
 }
@@ -299,15 +320,25 @@ function searchRows(){
   results.textContent='Periksa tanggal. Tanggal akhir harus sama atau setelah tanggal awal.'
   return
  }
- const found=[]
- for(let m=first.slice(0,7);m<=last.slice(0,7);){
-  found.push(...rows(m).filter(r=>r.date.slice(0,10)>=first&&r.date.slice(0,10)<=last&&
-    (!categoryFilter||r.cat===categoryFilter)&&(r.note+' '+r.cat).toLowerCase().includes(query.trim().toLowerCase())))
-  if(m===last.slice(0,7))break
-  m=+m.slice(5)===12?(+m.slice(0,4)+1)+'-01':m.slice(0,5)+String(+m.slice(5)+1).padStart(2,'0')
+ const term=query.trim().toLowerCase()
+ const nominal=/^(?:rp\s*)?[\d.,\s]+$/.test(term)?Number(term.replace(/\D/g,'')):null
+ const matches=r=>(!categoryFilter||r.cat===categoryFilter)&&
+  (r.amount===nominal||(r.note+' '+r.cat).toLowerCase().includes(term))
+ const history=()=>rows('').concat(db.rows.filter(r=>r.space===space&&r.date.slice(0,10)>today))
+ const found=filters.all?history().filter(matches):[]
+ if(!filters.all){
+  for(let m=first.slice(0,7);m<=last.slice(0,7);){
+   found.push(...rows(m).filter(r=>r.date.slice(0,10)>=first&&r.date.slice(0,10)<=last&&matches(r)))
+   if(m===last.slice(0,7))break
+   m=+m.slice(5)===12?(+m.slice(0,4)+1)+'-01':m.slice(0,5)+String(+m.slice(5)+1).padStart(2,'0')
+  }
  }
  found.sort((a,b)=>b.date.localeCompare(a.date))
- results.innerHTML='<small>'+first+' – '+last+' · '+found.length+' catatan</small>'+(found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
+ const other=filters.all?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
+ const scope=filters.all?'Semua bulan':first+' – '+last
+ results.innerHTML='<small>'+scope+' · '+found.length+' catatan</small>'+
+  (other?'<button class="wide" onclick="allMonths()">'+other+' catatan di luar periode · Lihat semua →</button>':'')+
+  (found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
 }
 try{
  const view=JSON.parse(localStorage.sakukitaView||'null')

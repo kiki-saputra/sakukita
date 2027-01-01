@@ -4,10 +4,16 @@
 <meta charset=utf-8>
 <meta name=viewport content="width=device-width, initial-scale=1">
 <title>SakuKita</title>
+<meta name="theme-color" content="#050506">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script defer src="./install.js"></script>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <header><div class=logo>▤ &nbsp;SakuKita</div><button class=pill onclick="settings()">☷ &nbsp; Atur</button><button class=pill onclick="profile()">☺</button></header>
+<button hidden id="install" class="wide cta">Instal SakuKita</button>
 <div id=period></div><main></main><nav></nav><dialog></dialog>
 <script src="./app.js"></script>
 </body>

@@ -1,0 +1,26 @@
+const cacheName = 'sakukita-shell-v1'
+const assets = ['./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-192.png','./icon-512.png']
+const root = self.registration.scope
+const urls = assets.map(path => new URL(path, root).href)
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()))
+})
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+self.addEventListener('fetch', event => {
+  const request = event.request
+  const url = new URL(request.url)
+  const key = url.origin + url.pathname
+  if (request.method !== 'GET' || !urls.includes(key)) return
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName)
+    try {
+      const response = await fetch(request)
+      if (response.ok && !response.redirected && !url.search) {
+        await cache.put(key, response.clone()).catch(() => {})
+      }
+      return response
+    } catch {
+      return await cache.match(key) || Response.error()
+    }
+  })())
+})

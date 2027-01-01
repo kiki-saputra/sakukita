@@ -55,3 +55,29 @@ with sync_playwright() as p:
   t.fill(".rsItem input[data-rp]","12500");assert t.inner_text("#rsTotal")=="Rp 12.500"
   t.click("#rsOnly");assert t.input_value("#rsAmount")=="1.000"
   assert not errors,errors
+  assert E("receiptDraft('UNG GUL\\nTUNAI 50.000\\nKEMBALI 13.000').amount===37000")
+  assert not E("receiptDraft('DEBIT\\nTUNAI 50.000\\nKEMBALI 13.000').amount")
+  E("""window.previous=cloud.scan;cloud.scan=async()=>{throw Error('TIMEOUT')}
+  Tesseract.createWorker=async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'UNG GUL MART'}}),terminate(){}})
+  scanReceipt()""")
+  t.set_input_files('#gallery','icon-192.png')
+  t.click('#agreeScan')
+  t.wait_for_selector('#retryAI')
+  assert t.inner_text('#rsTotal')=='—' and t.is_disabled('#rsSave')
+  t.fill('#rsAmount','37000')
+  assert t.is_enabled('#rsSave')
+  E("cloud.scan=previous;true")
+  t.click('#retryAI')
+  t.wait_for_selector('#rsSeparate')
+  assert t.inner_text('#rsTotal')=='Rp 37.000'
+  if width==390:
+   E("""cloud.scan=()=>new Promise(resolve=>window.late=resolve)
+   Tesseract.createWorker=async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'TOKO ABC\\nTOTAL Rp 15.000'}}),terminate(){}})
+   scanReceipt()""")
+   t.set_input_files('#gallery','icon-192.png')
+   t.click('#agreeScan')
+   t.click('#earlyLocal')
+   t.fill('#rsAmount','12345')
+   E("late({amount:20000,items:[]})")
+   assert t.input_value('#rsAmount')=='12.345'
+  assert not errors,errors

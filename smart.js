@@ -42,13 +42,16 @@ function scanProgress(){
  <button class="wide link" onclick="edit()">Isi manual</button></div>`)
  return $('#scanStatus')
 }
-function reviewScan(draft,source,text){
+function reviewScan(draft,source,text,retry){
  const items=draft.items||[]
  const opts=list=>list.map(x=>`<option>${esc(x)}</option>`).join('')
  const plain='autocomplete=off spellcheck=false autocorrect=off'
  const rp='type=text inputmode=numeric data-rp '+plain
  pop('Periksa struk',`<form id=reviewScan class=smart>
  <small class=scanSource>${esc(source)}</small>
+ ${retry?'<button type=button class=wide id=retryAI>Kirim ulang foto ini ke Gemini</button>':''}
+ ${draft.derived?'<p>Total dihitung dari tunai dikurangi kembalian. Cocokkan dengan struk.</p>':''}
+ ${!draft.amount?`<label>Total belum terbaca. Isi nominal (Rp)<input id=rsAmount ${rp} required data-min=1 placeholder="Masukkan total struk"></label>`:''}
  <div class=slip>
  <strong id=slipShop></strong><div id=slipDay></div>
  <div id=slipLines></div><div class=row><b>TOTAL</b><b id=slipTotal></b></div></div>
@@ -66,13 +69,18 @@ function reviewScan(draft,source,text){
  <div class=row><small>${esc(item.qty)||'1'} ×</small><b>${item.total<0?'−':''}Rp</b><input aria-label="Harga baris ${i+1}" ${rp} value="${Math.abs(item.total)}"></div>
  <select hidden aria-label="Kategori baris ${i+1}"></select></div></div>`).join('')}
  <p id=rsDiff></p>
- <button class=wide type=button id=rsOnly>Total saja tanpa rincian</button>`:`<label>Total (Rp)<input id=rsAmount ${rp} required data-min=1 value="${draft.amount||''}"></label>`}
+ <button class=wide type=button id=rsOnly>Total saja tanpa rincian</button>`:!draft.amount?'':`<label>Total (Rp)<input id=rsAmount ${rp} required data-min=1 value="${draft.amount||''}"></label>`}
  ${text?`<details><summary>Lihat hasil asli</summary><pre>${esc(text)}</pre></details>`:''}
  <label>Catatan tambahan<input id=rsNote maxlength=160 ${plain} placeholder="Opsional"></label>
  <details><summary>Bagi tagihan</summary><label>Jumlah orang<input type=number id=rsPeople value=2 min=1 step=1></label><p id=rsShare></p></details>
  <button type=button class="wide link" onclick="scanReceipt()">Scan ulang</button>
  <div class=rsBottom><div class=row><small>Total dipilih</small><strong id=rsTotal></strong></div>
  <button class="wide cta" id=rsSave></button></div></form>`)
+ if(retry){
+  const button=$('#retryAI')
+  button.onclick=retry
+  d.addEventListener('close',()=>{button.onclick=null},{once:true})
+ }
  const form=$('#reviewScan'),category=$('#rsCat'),kindField=$('#rsKind')
  const blocks=[...form.querySelectorAll('.rsItem')]
  category.value=draft.category
@@ -110,7 +118,7 @@ function reviewScan(draft,source,text){
   $('#slipShop').textContent=shop||'SAKUKITA'
   $('#slipDay').textContent=day?dateLabel(day):'—'
   $('#slipLines').innerHTML=chosen.slice(0,3).map(x=>`<div class=row><span>${esc(x.name)}</span>${money(x.amount)}</div>`).join('')+(chosen.length>3?'+'+(chosen.length-3)+' lainnya':'')
-  $('#slipTotal').textContent=$('#rsTotal').textContent=money(total)
+  $('#slipTotal').textContent=$('#rsTotal').textContent=total?money(total):'—'
   if(items.length){
    $('#rsCount').textContent=chosen.length+' / '+items.length
    $('#rsDiff').textContent=total===draft.amount?'✓ Sesuai total struk':'Total struk '+money(draft.amount)+' · selisih '+money(total-draft.amount)

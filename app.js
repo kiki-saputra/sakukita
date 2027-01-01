@@ -420,14 +420,15 @@ appLock.start()
 function receiptDraft(text){
  const lines=text.split(/\n/).map(line=>line.trim()).filter(Boolean)
  const shop=lines.find(line=>/[a-z]{3}/i.test(line))?.slice(0,80)||''
- const amount=receiptTotal(lines)
+ const direct=receiptTotal(lines)
+ const amount=direct||cashDifference(lines)
  const m=text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/)
  const y=text.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/)
  const word=text.toLowerCase().match(/\b(\d{1,2})[ -](jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*[ -](\d{4}|\d{2})\b/)
  const parts=y?[y[1],y[2],y[3]]:m?[m[3],m[2],m[1]]:word?[word[3],String('jan feb mar apr mei jun jul agu sep okt nov des'.split(' ').indexOf(word[2])+1),word[1]]:null
  const day=parts?parts[0].padStart(4,'20')+'-'+parts[1].padStart(2,'0')+'-'+parts[2].padStart(2,'0'):''
  const category=[[/indomaret|alfamart|alfamidi|minimarket/i,'Minimarket'],[/spbu|pertamina|bensin/i,'Bensin'],[/resto|warung|kopi|cafe|kantin|bakso/i,'Kafe & Resto'],[/apotek|klinik/i,'Kesehatan'],[/parkir/i,'Parkir']].find(([rule])=>rule.test(text))?.[1]||'Belanja'
- return {shop,amount,category,date:validDate(day+'T12:00')?day:today}
+ return {shop,amount,derived:!direct&&!!amount,category,date:validDate(day+'T12:00')?day:today}
 }
 function scanProblem(error){
  const messages={
@@ -499,65 +500,122 @@ function scanReceipt(){
   }
  }
 }
+async function localReceipt(canvas,signal,progress){
+ const base=new URL('./ocr/',location.href).href
+ const worker=await Tesseract.createWorker('ind',1,{
+  workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
+  workerBlobURL:false,langPath:base,gzip:false,cacheMethod:'none',
+  errorHandler:()=>{},logger:m=>{
+   if(m.status==='recognizing text')progress(Math.round(m.progress*100))
+  }
+ })
+ if(signal.aborted){worker.terminate();return}
+ const stop=()=>worker.terminate()
+ signal.addEventListener('abort',stop,{once:true})
+ try{
+  await worker.setParameters({tessedit_pageseg_mode:'6'})
+  let text=(await worker.recognize(canvas)).data.text
+  if(!signal.aborted&&!receiptDraft(text).amount){
+   contrastReceipt(canvas)
+   await worker.setParameters({tessedit_pageseg_mode:'11'})
+   const retry=(await worker.recognize(canvas)).data.text
+   if(!text.trim()||receiptDraft(retry).amount)text=retry
+  }
+  return {draft:receiptDraft(text),text}
+ }finally{
+  signal.removeEventListener('abort',stop)
+  if(!signal.aborted)stop()
+ }
+}
+
 async function readPhoto(file,useAI,key){
-   const status=scanProgress()
-   const active=()=>d.open&&status.isConnected
-   let worker,draft,text='',source='OCR lokal'
+ const status=scanProgress()
+ const controller=new AbortController()
+ const {signal}=controller
+ const active=()=>!signal.aborted&&d.open&&status.isConnected
+ const online=useAI&&navigator.onLine&&key===cloud.scanKey()
+ let local,localTimer,deadline,problem='',start=Date.now()
+ const watch=setInterval(()=>{
+  if(!active())return finish()
+  const seconds=Math.floor((Date.now()-start)/1000)
+  if(online&&!problem)status.textContent='Menunggu Gemini · '+seconds+' detik'
+ },1000)
+ function finish(){
+  clearInterval(watch)
+  clearTimeout(deadline)
+  clearTimeout(localTimer)
+  controller.abort()
+ }
+ function retry(){
+  if(key!==cloud.scanKey()||!cloud.canScan())return alert('Periksa koneksi dan akun cloud.')
+  if(confirm('Kirim ulang foto ke Gemini? Perubahan di formulir ini akan hilang.'))readPhoto(file,true,key)
+ }
+ function showLocal(result){
+  if(!active())return
+  finish()
+  const {draft,text}=result||{draft:receiptDraft(''),text:''}
+  reviewScan(draft,(problem?problem+' ':'')+(text?'Hasil OCR lokal':'Foto belum terbaca.'),text,online?retry:null)
+ }
+ deadline=setTimeout(()=>{
+  if(!active())return
+  problem=problem||'Waktu tunggu scan habis.'
+  showLocal(ready)
+ },online?42000:20000)
+ let ready
+ try{
+  const photo=await createImageBitmap(file)
+  const canvas=document.createElement('canvas')
+  const scale=Math.min(2000/Math.max(photo.width,photo.height),2)
+  canvas.width=photo.width*scale
+  canvas.height=photo.height*scale
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(photo,0,0,canvas.width,canvas.height)
+  photo.close()
+  if(!active())return
+  function startLocal(){
+   if(local||!active())return local
+   local=localReceipt(canvas,signal,p=>{
+    if(active()&&(!online||problem))status.textContent='Membaca di perangkat · '+p+'%'
+   }).catch(()=>null).then(result=>{
+    ready=result
+    if(active()&&online&&!problem&&result?.text){
+     const button=document.createElement('button')
+     button.className='wide cta'
+     button.id='earlyLocal'
+     button.textContent=result.draft.amount?'Pakai OCR lokal · '+money(result.draft.amount):'Pakai OCR lokal dan isi total'
+     button.onclick=()=>showLocal(result)
+     status.after(button)
+    }
+    return result
+   })
+   return local
+  }
+  if(online){
+   status.textContent='Gemini sedang membaca struk…'
    try{
-    const photo=await createImageBitmap(file)
-    const canvas=document.createElement('canvas')
-    const scale=Math.min(2000/Math.max(photo.width,photo.height),2)
-    canvas.width=photo.width*scale
-    canvas.height=photo.height*scale
-    const ctx=canvas.getContext('2d')
-    ctx.fillStyle='white'
-    ctx.fillRect(0,0,canvas.width,canvas.height)
-    ctx.drawImage(photo,0,0,canvas.width,canvas.height)
-    photo.close()
+    // Encode before OCR can change the contrast of the canvas.
+    const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84))
     if(!active())return
-    if(useAI&&navigator.onLine&&key===cloud.scanKey()){
-     status.textContent='Gemini sedang membaca struk…'
-     try{
-      const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9))
-      if(!active())return
-      if(!image)throw Error('IMAGE')
-      if(key!==cloud.scanKey())throw Error('LOGIN')
-      draft=geminiDraft(await cloud.scan(image))
-      source='Gemini'
-      text=draft.lines
-     }catch(error){source=scanProblem(error)+' Hasil OCR lokal'}
-     if(!active())return
-    }
-    if(!draft){
-     const base=new URL('./ocr/',location.href).href
-     status.textContent='Menyiapkan pembaca struk…'
-     worker=await Tesseract.createWorker('ind',1,{
-      workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
-      workerBlobURL:false,langPath:base,gzip:false,cacheMethod:'none',
-      errorHandler:()=>{},logger:m=>{
-       if(m.status==='recognizing text')status.textContent='Membaca struk '+Math.round(m.progress*100)+'%'
-      }
-     })
-     if(!active())return
-     await worker.setParameters({tessedit_pageseg_mode:'6'})
-     text=(await worker.recognize(canvas)).data.text
-     if(active()&&!receiptDraft(text).amount){
-      contrastReceipt(canvas)
-      await worker.setParameters({tessedit_pageseg_mode:'11'})
-      const retry=await worker.recognize(canvas)
-      if(!text.trim()||receiptDraft(retry.data.text).amount)text=retry.data.text
-     }
-     if(!active())return
-     if(!text.trim())throw Error()
-     draft=receiptDraft(text)
-    }
-    if(active())reviewScan(draft,source,text)
-   }catch{
-    if(active()){
-     status.textContent=source+'. Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
-     $('.paperScan').hidden=true
-    }
-   }finally{
-    if(worker)worker.terminate()
+    if(!image)throw Error('IMAGE')
+    if(key!==cloud.scanKey())throw Error('LOGIN')
+    localTimer=setTimeout(startLocal,3000)
+    const draft=geminiDraft(await cloud.scan(image,signal))
+    if(!active())return
+    finish()
+    return reviewScan(draft,'Gemini',draft.lines)
+   }catch(error){
+    if(!active())return
+    problem=scanProblem(error)
    }
+  }
+  status.textContent='Membaca di perangkat…'
+  showLocal(await startLocal())
+ }catch{
+  if(active()){
+   problem='Foto tidak bisa diproses.'
+   showLocal(ready)
+  }
+ }
 }

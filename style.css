@@ -348,7 +348,7 @@ body.light #disableLock{color:#952c29}
 .monthSelector{display:flex;gap:10px;align-items:center}
 .monthSelector button:nth-child(2){flex:1;font-size:15px;border-radius:22px}
 textarea[data-memo]{display:block;resize:none;white-space:pre;overflow:hidden;color:var(--ink);line-height:1.5}
-html,body,dialog{overscroll-behavior-y:none}
+dialog,html:has(dialog[open]),body:has(dialog[open]){overscroll-behavior-y:none}
 .pinSlot{width:100%;padding:8px;margin:4px 0;background:var(--bg);color:var(--sub);font-size:13px}
 .pinSlot[aria-pressed=true]{border-color:var(--blue)}
 .pinSlot span{display:block;letter-spacing:6px;color:var(--ink);font:18px monospace;margin-top:5px}
@@ -359,4 +359,3 @@ html,body,dialog{overscroll-behavior-y:none}
 #deviceGate h2{margin:6px 0 12px}
 #deviceGate form .cta{display:none}
 #deviceGate [role=status]{min-height:20px}
-#pullStatus{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:88%;border-radius:24px;padding:11px 17px;background:var(--card);border:1px solid var(--blue);color:var(--ink);box-shadow:0 4px 18px #0004;pointer-events:none;text-align:center;font-size:14px}

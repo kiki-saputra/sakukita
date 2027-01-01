@@ -71,7 +71,7 @@ Template masuk dalam backup JSON dan sinkronisasi saat mode akun aktif.
 ### Kunci aplikasi opsional
 Buka Atur → Kunci aplikasi. Secara bawaan kunci mati. Buat dan konfirmasi PIN SakuKita enam digit, lalu pilih Aktifkan biometrik jika tersedia. Menu Kelola PIN dan biometrik memerlukan PIN saat ini. Setelah lima kesalahan, tunggu 30 detik untuk mencoba PIN lagi.
 
-Kunci berlaku untuk seluruh akun di profil browser ini. Saat aktif, aplikasi terkunci setiap dibuka atau dimuat ulang. Tampilan disembunyikan saat masuk latar belakang. Setelah satu menit di latar belakang, verifikasi ulang diperlukan. PIN tetap tersedia jika pengguna membatalkan WebAuthn atau autentikator tidak tersedia.
+Kunci berlaku untuk seluruh akun di profil browser ini. Sesi baru selalu terkunci jika kunci aktif. Tampilan disembunyikan di latar belakang. Setelah aplikasi terbuka, refresh di tab yang sama atau kembali dari latar belakang dalam waktu kurang dari dua menit tidak memerlukan verifikasi ulang. PIN tetap tersedia jika pengguna membatalkan WebAuthn atau autentikator tidak tersedia.
 
 PIN menggunakan PBKDF2-SHA-256 dengan 600.000 iterasi dan salt acak 16 byte. WebAuthn meminta autentikator platform dengan verifikasi pengguna wajib. Perangkat menentukan metode verifikasi, termasuk kemungkinan kode layar. Kunci publik, ID kredensial, salt, hash PIN dan pembatasan percobaan hanya disimpan lokal, terpisah dari data transaksi, backup dan sinkronisasi SakuKita. Pengelola kredensial sistem dapat memiliki pengaturan sinkronisasi sendiri.
 

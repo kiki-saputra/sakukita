@@ -209,5 +209,5 @@ const cloud = (() => {
   else if(e.key===key)refresh()
  })
  addEventListener('DOMContentLoaded',()=>{init();d.addEventListener('close',()=>{if(account){refresh();queue()}})})
- return {status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,refresh,resolve,leave,reset}
+ return {status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}
 })()

@@ -216,7 +216,21 @@ const appLock=(()=>{
   cover(!!config&&document.hidden)
   dispatchEvent(new Event('saku-unlocked'))
  }
+ const grace=120000,sessionKey=key+'.lastOpen'
+ function forgetSession(){
+  try{sessionStorage.removeItem(sessionKey)}catch{}
+ }
+ function resumeTime(){
+  try{
+   const last=JSON.parse(sessionStorage.getItem(sessionKey))
+   const elapsed=Date.now()-last?.at
+   if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&
+      config&&!config.invalid&&last?.salt===config.salt&&elapsed>=0&&elapsed<grace)return last.at
+  }catch{}finally{forgetSession()}
+  return null
+ }
  function lock(){
+  forgetSession()
   autoBio=null
   cancelBio()
   if(!config)return
@@ -272,7 +286,7 @@ const appLock=(()=>{
   const enabled=!!config
   pop('Kunci aplikasi',`<div id=securityPanel>
    <h3>${enabled?'Aktif · PIN'+(config.credential?' dan biometrik':''):'Nonaktif'}</h3>
-   <small>Kunci saat dibuka dan setelah 1 menit di latar belakang. Isi langsung disembunyikan saat berpindah aplikasi.</small>
+   <small>Sesi baru selalu terkunci. Refresh atau kembali dalam waktu kurang dari 2 menit tidak perlu verifikasi ulang. Isi langsung disembunyikan saat berpindah aplikasi.</small>
    ${warning}
    ${!pinAvailable()?'<p>'+unavailable+'</p>':enabled?`
     <button class="wide cta" id=lockNow>Kunci sekarang</button>
@@ -352,14 +366,17 @@ const appLock=(()=>{
   }
   $('#finishLock').onclick=()=>settings()
  }
- function background(){
+ function background(at=Date.now()){
   if(!config||away)return
   cover(true)
-  away={wall:Date.now(),mono:performance.now()}
-  timer=setTimeout(()=>{if(away)lock()},60000)
+  away={wall:at,mono:performance.now()}
+  if(locked)return forgetSession()
+  try{sessionStorage.setItem(sessionKey,JSON.stringify({at,salt:config.salt}))}catch{}
+  timer=setTimeout(()=>{if(away)lock()},Math.max(0,grace-(Date.now()-at)))
  }
  function foreground(){
   if(document.hidden)return
+  forgetSession()
   clearTimeout(timer)
   const start=away
   away=null
@@ -371,7 +388,7 @@ const appLock=(()=>{
   }
   if(!config)return cover(false)
   // Background tabs may be frozen. Check elapsed time before revealing the page.
-  if(start&&!locked&&(Date.now()-start.wall>=60000||performance.now()-start.mono>=60000||Date.now()<start.wall))lock()
+  if(start&&!locked&&(Date.now()-start.wall>=grace||performance.now()-start.mono>=grace||Date.now()<start.wall))lock()
   else cover(locked)
   tryBio()
  }
@@ -380,11 +397,12 @@ const appLock=(()=>{
    if(!d.open)d.querySelector('#securityPanel')?.remove()
   })
   reloadSettings()
-  if(config)lock()
+  const last=resumeTime()
+  if(config&&last===null)lock()
   else unlock()
-  if(document.hidden)background()
+  if(document.hidden)background(last??Date.now())
   document.addEventListener('visibilitychange',()=>document.hidden?background():foreground())
-  addEventListener('pagehide',background)
+  addEventListener('pagehide',()=>background())
   addEventListener('pageshow',foreground)
   addEventListener('focus',tryBio)
   addEventListener('storage',e=>{

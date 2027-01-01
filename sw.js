@@ -1,5 +1,5 @@
-const cacheName = 'sakukita-shell-v1'
-const assets = ['./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-192.png','./icon-512.png']
+const cacheName = 'sakukita-shell-v2'
+const assets = ['./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
 const root = self.registration.scope
 const urls = assets.map(path => new URL(path, root).href)
 self.addEventListener('install', event => {

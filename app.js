@@ -48,6 +48,7 @@ function refreshDay(){
 document.addEventListener('visibilitychange',refreshDay)
 setInterval(refreshDay,60000)
 function render(){
+ if(appLock.deferRender())return
  today=iso(new Date()).slice(0,10)
  const oldTab=$('nav .on')?.getBoundingClientRect().left
  const oldAmount=$('main .big')?.textContent
@@ -153,7 +154,7 @@ $('dialog form').onsubmit=e=>{
 }
 function profile(){pop('Profil','<input id=name maxlength=24 value="'+esc(db.name)+'"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#name').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi',`<button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
+function settings(){pop('Preferensi',`<button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -414,7 +415,7 @@ try{
   space=view.space;month=view.month;page=view.page
  }
 }catch{}
-render()
+appLock.start()
 
 function receiptDraft(text){
  const lines=text.split(/\n/).map(line=>line.trim()).filter(Boolean)

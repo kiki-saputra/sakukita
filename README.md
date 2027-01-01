@@ -67,3 +67,12 @@ Kolom rupiah menerima angka atau teks seperti Rp 12.500. Titik ribuan hanya untu
 Gunakan + Simpan template di form transaksi untuk menyimpan isian tanpa mencatat transaksi. Di form baru, pilih template untuk mengisi jenis, kategori, nominal, dompet dan catatan. Tanggal dan jam mengikuti waktu sekarang. Pengulangan tidak ikut tersalin. Tekan Simpan untuk mencatat transaksi, atau sesuaikan isian lalu pilih Ubah template untuk menyimpan perubahan template. Hapus template tidak menghapus transaksi lama.
 
 Template Pribadi dan Keluarga terpisah. Template masuk dalam backup JSON dan sinkronisasi saat mode akun aktif.
+
+### Kunci aplikasi opsional
+Buka Atur → Kunci aplikasi. Secara bawaan kunci mati. Buat dan konfirmasi PIN SakuKita enam digit, lalu pilih Aktifkan biometrik jika tersedia. Menu Kelola PIN dan biometrik memerlukan PIN saat ini. Setelah lima kesalahan, tunggu 30 detik untuk mencoba PIN lagi.
+
+Kunci berlaku untuk kedua ruang dan seluruh akun di profil browser ini. Saat aktif, aplikasi terkunci setiap dibuka atau dimuat ulang. Tampilan disembunyikan saat masuk latar belakang. Setelah satu menit di latar belakang, verifikasi ulang diperlukan. PIN tetap tersedia jika pengguna membatalkan WebAuthn atau autentikator tidak tersedia.
+
+PIN menggunakan PBKDF2-SHA-256 dengan 600.000 iterasi dan salt acak 16 byte. WebAuthn meminta autentikator platform dengan verifikasi pengguna wajib. Perangkat menentukan metode verifikasi, termasuk kemungkinan kode layar. Kunci publik, ID kredensial, salt, hash PIN dan pembatasan percobaan hanya disimpan lokal, terpisah dari data transaksi, backup dan sinkronisasi SakuKita. Pengelola kredensial sistem dapat memiliki pengaturan sinkronisasi sendiri.
+
+Ini kunci tampilan, bukan enkripsi. Pengguna yang memiliki akses ke penyimpanan browser tetap bisa membaca atau mengubah data. HTTPS dan Web Crypto diperlukan. Tidak ada pemulihan PIN lewat email. Simpan PIN dan cadangan JSON dengan aman. Menghapus penyimpanan situs juga dapat menghapus data lokal.

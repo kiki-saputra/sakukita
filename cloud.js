@@ -51,7 +51,11 @@ const cloud = (() => {
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)queue()})
     setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},30000)
     queue()
-   }else if(user&&new URL(location.href).searchParams.has('cloud'))menu()
+   }else if(user&&new URL(location.href).searchParams.has('cloud')){
+    // A second modal must not take focus away from the PIN screen.
+    if(appLock.locked)addEventListener('saku-unlocked',menu,{once:true})
+    else menu()
+   }
   }catch{lastError='Koneksi gagal. Periksa konfigurasi dan internet.';report(lastError)}
  }
  function menu(){

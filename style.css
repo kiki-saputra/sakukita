@@ -333,3 +333,17 @@ dialog:has(#transaction) header h2{margin:0;font:25px Rapor,Georgia,serif}
  #categories.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  #templateActions button{padding-inline:7px;font-size:12px}
 }
+
+/* Device-only screen lock */
+#deviceGate{width:min(90%,370px);padding:30px 22px;text-align:center;animation:none;background:var(--card)}
+#deviceGate::backdrop{background:var(--bg);animation:none}
+#deviceGate img{border-radius:14px}
+#deviceGate h2{font:26px Rapor,Georgia,serif;margin:12px 0 22px}
+#deviceGate input,#securityPanel input{background:var(--bg);color:var(--ink);font-size:23px;text-align:center;letter-spacing:.4em;text-indent:.4em;min-height:52px}
+#deviceGate input::placeholder,#securityPanel input::placeholder{letter-spacing:normal;font-size:16px;color:var(--sub)}
+#deviceGate [role=status],#securityPanel [role=status]{color:var(--detail,var(--blue))}
+#securityPanel [role=status]:not(:empty){margin:8px 0 14px}
+#securityPanel label{margin-top:10px}
+.lockInfo{font-size:13px;background:var(--dayTint);border-radius:14px;padding:13px}
+#disableLock{color:#fc9d97}
+body.light #disableLock{color:#952c29}

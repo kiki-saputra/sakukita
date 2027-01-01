@@ -429,15 +429,34 @@ function receiptDraft(text){
  const category=[[/indomaret|alfamart|alfamidi|minimarket/i,'Minimarket'],[/spbu|pertamina|bensin/i,'Bensin'],[/resto|warung|kopi|cafe|kantin|bakso/i,'Kafe & Resto'],[/apotek|klinik/i,'Kesehatan'],[/parkir/i,'Parkir']].find(([rule])=>rule.test(text))?.[1]||'Belanja'
  return {shop,amount,category,date:validDate(day+'T12:00')?day:today}
 }
+function geminiDraft(data){
+ const clean=v=>typeof v==='string'?v.trim().slice(0,80):''
+ const valid=v=>Number.isSafeInteger(v)&&Math.abs(v)<=maxRupiah
+ if(!valid(data?.amount)||data.amount<=0||!Array.isArray(data.items))throw Error()
+ const items=data.items.slice(0,150).filter(i=>clean(i?.name)&&valid(i.total))
+ const day=clean(data.date)
+ return {amount:data.amount,shop:clean(data.shop),category:cats.includes(data.category)?data.category:'Belanja',
+  date:validDate(day+'T12:00')?day:today,
+  lines:items.map(i=>[clean(i.qty),clean(i.name)].filter(Boolean).join(' × ')+' · '+money(i.total)).join('\n'),
+  mismatch:items.reduce((n,i)=>n+i.total,0)!==data.amount}
+}
 function scanReceipt(){
+ const online=cloud.canScan()
  pop('Scan struk',`<p>Foto struk dengan posisi lurus dan pencahayaan cukup.</p>
+ ${online?'<label>Metode scan<select id=reader><option value=ai>Gemini</option><option value=local>OCR lokal</option></select></label>':''}
+ <p id=privacy></p>
  <button class="wide cta" id=shoot>Foto langsung</button>
  <input hidden type=file accept="image/*" capture="environment" id=camera>
  <button class=wide id=browse>Pilih dari galeri</button>
  <input hidden type=file accept="image/*" id=gallery>
- <p role=status id=scanStatus>Foto diproses di perangkat dan tidak disimpan. Periksa hasil sebelum menyimpan.</p>
+ <p role=status id=scanStatus>Periksa hasil sebelum menyimpan.</p>
  <button class="wide link" onclick="edit()">Isi manual</button>`)
- const status=$('#scanStatus')
+ const status=$('#scanStatus'),reader=$('#reader')
+ const explain=()=>$('#privacy').textContent=reader?.value==='ai'
+  ?'Foto yang kamu pilih akan dikirim melalui Supabase ke Google Gemini. Tutupi informasi sensitif dulu. Jika gagal, OCR lokal akan dicoba.'
+  :'Foto diproses di perangkat.'+(online?'':' Gemini memerlukan internet dan login cloud.')
+ if(reader)reader.onchange=explain
+ explain()
  const active=()=>d.open&&status.isConnected
  for(const [button,input] of [['#shoot','#camera'],['#browse','#gallery']]){
   const field=$(input)
@@ -449,7 +468,8 @@ function scanReceipt(){
    status.classList.add('scanning')
    $('#shoot').disabled=$('#browse').disabled=true
    status.textContent='Menyiapkan foto…'
-   let worker
+   let worker,draft,text='',source='OCR lokal'
+   if(reader)reader.disabled=true
    try{
     const photo=await createImageBitmap(file)
     const canvas=document.createElement('canvas')
@@ -462,37 +482,60 @@ function scanReceipt(){
     ctx.drawImage(photo,0,0,canvas.width,canvas.height)
     photo.close()
     if(!active())return
-    const base=new URL('./ocr/',location.href).href
-    status.textContent='Menyiapkan pembaca struk…'
-    worker=await Tesseract.createWorker('ind',1,{
-     workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
-     workerBlobURL:false,langPath:base,gzip:false,cacheMethod:'none',
-     errorHandler:()=>{},logger:m=>{
-      if(m.status==='recognizing text')status.textContent='Membaca struk '+Math.round(m.progress*100)+'%'
-     }
-    })
-    if(!active())return
-    await worker.setParameters({tessedit_pageseg_mode:'6'})
-    let {data:{text}}=await worker.recognize(canvas)
-    if(active()&&!receiptDraft(text).amount){
-     contrastReceipt(canvas)
-     await worker.setParameters({tessedit_pageseg_mode:'11'})
-     const retry=await worker.recognize(canvas)
-     if(!text.trim()||receiptDraft(retry.data.text).amount)text=retry.data.text
+    if(reader?.value==='ai'&&navigator.onLine){
+     status.textContent='Gemini sedang membaca struk…'
+     try{
+      const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9))
+      if(!active())return
+      if(!image)throw Error()
+      draft=geminiDraft(await cloud.scan(image))
+      source='Gemini'
+      text=draft.lines
+     }catch{source='Gemini tidak tersedia atau total tidak jelas. Hasil OCR lokal'}
+     if(!active())return
     }
-    if(!active())return
-    if(!text.trim())throw Error()
-    const draft=receiptDraft(text)
+    if(!draft){
+     const base=new URL('./ocr/',location.href).href
+     status.textContent='Menyiapkan pembaca struk…'
+     worker=await Tesseract.createWorker('ind',1,{
+      workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
+      workerBlobURL:false,langPath:base,gzip:false,cacheMethod:'none',
+      errorHandler:()=>{},logger:m=>{
+       if(m.status==='recognizing text')status.textContent='Membaca struk '+Math.round(m.progress*100)+'%'
+      }
+     })
+     if(!active())return
+     await worker.setParameters({tessedit_pageseg_mode:'6'})
+     text=(await worker.recognize(canvas)).data.text
+     if(active()&&!receiptDraft(text).amount){
+      contrastReceipt(canvas)
+      await worker.setParameters({tessedit_pageseg_mode:'11'})
+      const retry=await worker.recognize(canvas)
+      if(!text.trim()||receiptDraft(retry.data.text).amount)text=retry.data.text
+     }
+     if(!active())return
+     if(!text.trim())throw Error()
+     draft=receiptDraft(text)
+    }
     edit()
     setRupiah($('#amt'),draft.amount||'')
     $('#note').value=draft.shop
     $('#when').value=draft.date+iso(new Date()).slice(10,16)
     choose(cats.indexOf(draft.category))
-    $('dialog form').insertAdjacentHTML('afterbegin',`<div class=scanHint>${draft.amount?'Periksa nominal, toko, kategori dan tanggal.':'Total belum terbaca. Isi nominal dan periksa tanggal.'} Bila tanggal tidak terbaca, dipakai hari ini.<details><summary>Lihat teks struk</summary><pre>${esc(text)}</pre></details></div>`)
+    $('dialog form').insertAdjacentHTML('afterbegin',`<div class=scanHint><b>${source}</b><br>${draft.mismatch?"Rincian tidak cocok dengan total. ":""}${draft.amount?'Periksa nominal, toko, kategori dan tanggal.':'Total belum terbaca. Isi nominal dan periksa tanggal.'} Bila tanggal tidak terbaca, dipakai hari ini.<details><summary>Lihat rincian struk</summary><pre>${esc(text)}</pre></details><button type=button class=wide id=splitScan>Bagi tagihan</button></div>`)
+    $('#splitScan').onclick=()=>{
+     const amount=rupiahValue($('#amt'))
+     if(!amount||amount>maxRupiah)return alert('Periksa total dahulu.')
+     split()
+     setRupiah($('#total'),amount)
+     d.oninput()
+     if(text)$('#share').insertAdjacentHTML('afterend','<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</pre>')
+    }
    }catch{
-    if(active())status.textContent='Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
+    if(active())status.textContent=source+'. Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
    }finally{
     status.classList.remove('scanning')
+    if(reader)reader.disabled=false
     if(worker)worker.terminate()
     if(active())$('#shoot').disabled=$('#browse').disabled=false
    }

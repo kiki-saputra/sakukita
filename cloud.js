@@ -209,5 +209,16 @@ const cloud = (() => {
   else if(e.key===key)refresh()
  })
  addEventListener('DOMContentLoaded',()=>{init();d.addEventListener('close',()=>{if(account){refresh();queue()}})})
- return {status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}
+ function canScan(){
+  return !!user&&unchanged()&&(!account||user.id===account)&&navigator.onLine
+ }
+ async function scan(image){
+  if(!canScan())throw Error()
+  const {data,error}=await client.functions.invoke('scan-receipt',{
+   body:image,headers:{'Content-Type':'image/jpeg'},signal:AbortSignal.timeout(40000)
+  })
+  if(error||!canScan())throw Error()
+  return data
+ }
+ return {canScan,scan,status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}
 })()

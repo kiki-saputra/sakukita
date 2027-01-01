@@ -28,6 +28,7 @@ Split bill membagi rata. Sinkronisasi akun bersifat opsional.
 - Akses pertama memerlukan koneksi.
 
 ## Scan struk
+Untuk [mengaktifkan Gemini](GEMINI.md), pasang fungsi di Supabase. Saat login dan online, pilihan Gemini mengirim foto ke Google melalui proyek Supabase yang terhubung. Pilih OCR lokal jika foto harus tetap di perangkat.
 Ketuk kamera di kanan +. Pilih foto, cek total, tanggal dan kategori, lalu simpan. OCR bekerja lokal setelah cache awal selesai. Mesin Tesseract.js 6.0.1, tesseract.js-core 6.0.0 dan model bahasa Indonesia @tesseract.js-data/ind 1.0.0 (best_int) disertakan dalam ocr/ dengan lisensi Apache 2.0.
 
 ## Sinkronisasi opsional

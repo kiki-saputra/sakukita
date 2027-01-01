@@ -11,7 +11,67 @@ const appLock=(()=>{
  let raw,config,gate,away,timer,version=0,pending=false
  let locked=true,dirty=true
  const cover=on=>root.toggleAttribute('data-shield',on)
- const field=(id,label)=>`<label>${label}<input type=password inputmode=numeric pattern="[0-9]{6}" maxlength=6 minlength=6 autocomplete=off required id="${id}" placeholder="6 digit"></label>`
+ const field=(id,label)=>`<button type=button class=pinSlot id="${id}">${label}<span></span></button>`
+ let autoBio,request
+ function cancelBio(){
+  if(!request)return
+  request.abort()
+  request=null
+  version++
+  pending=false
+ }
+ function keypad(panel){
+  const form=panel.querySelector('form')
+  const slots=[...form.querySelectorAll('.pinSlot')]
+  const values=slots.map(()=>'')
+  const pad=document.createElement('div')
+  pad.className='pinPad'
+  pad.innerHTML=[...'123456789','C','0','⌫'].map(k=>`<button type=button ${k==='C'?'aria-label="Hapus semua"':k==='⌫'?'aria-label="Hapus satu digit"':''}>${k}</button>`).join('')
+  form.lastElementChild.before(pad)
+  let current=0
+  function paint(){
+   slots.forEach((slot,i)=>{
+    const n=values[i].length
+    slot.setAttribute('aria-pressed',i===current)
+    slot.querySelector('span').textContent='●'.repeat(n)+'○'.repeat(6-n)
+   })
+   form.lastElementChild.disabled=values.some(v=>v.length!==6)
+  }
+  function press(k){
+   if(screenIsGate()){
+    autoBio=null
+    cancelBio()
+   }
+   if(pending)return
+   panel.querySelector('[role=status]').textContent=''
+   if(k==='C')values[current]=''
+   else if(k==='⌫')values[current]=values[current].slice(0,-1)
+   else if(values[current].length<6){
+    values[current]+=k
+    if(values[current].length===6&&current+1<slots.length)current++
+   }
+   paint()
+   if(screenIsGate()&&values[0].length===6)form.requestSubmit()
+  }
+  function screenIsGate(){return panel===gate}
+  slots.forEach((slot,i)=>slot.onclick=()=>{current=i;paint()})
+  pad.onclick=e=>{if(e.target.tagName==='BUTTON')press(e.target.textContent)}
+  panel.onkeydown=e=>{
+   if(e.ctrlKey||e.altKey||e.metaKey)return
+   if(/^[0-9]$/.test(e.key)||e.key==='Backspace'){
+    e.preventDefault()
+    press(e.key==='Backspace'?'⌫':e.key)
+   }
+  }
+  paint()
+  return ()=>{const result=values.slice();values.fill('');current=0;paint();return result}
+ }
+ function tryBio(){
+  if(!autoBio||gate?.querySelector('#bioUnlock')?.hidden||document.hidden||!document.hasFocus()||away)return
+  const start=autoBio
+  autoBio=null
+  start()
+ }
  const warning='<p class=lockInfo>Ini kunci tampilan, bukan enkripsi. Data tetap tersimpan di browser. Kunci hanya berlaku di profil browser ini dan tidak ikut backup atau sinkronisasi SakuKita.</p>'
  const pinError='PIN harus terdiri dari 6 angka.'
  const unavailable='PIN memerlukan HTTPS dan dukungan Web Crypto. Buka SakuKita di browser terbaru melalui HTTPS.'
@@ -97,9 +157,9 @@ const appLock=(()=>{
   requireValid(pos===bytes.length)
   return out
  }
- async function authenticate(saved){
+ async function authenticate(saved,signal){
   const challenge=random(32)
-  const credential=await navigator.credentials.get({publicKey:{
+  const credential=await navigator.credentials.get({signal,publicKey:{
    rpId:location.hostname,challenge,timeout:60000,userVerification:'required',
    allowCredentials:[{id:decode(saved.id),type:'public-key',transports:['internal']}]
   }})
@@ -146,6 +206,8 @@ const appLock=(()=>{
   finally{if(version===current)pending=false}
  }
  function unlock(){
+  autoBio=null
+  cancelBio()
   locked=false
   version++
   pending=false
@@ -155,6 +217,8 @@ const appLock=(()=>{
   dispatchEvent(new Event('saku-unlocked'))
  }
  function lock(){
+  autoBio=null
+  cancelBio()
   if(!config)return
   cover(true)
   locked=true
@@ -177,23 +241,29 @@ const appLock=(()=>{
   document.body.append(screen)
   screen.showModal()
   if(!screen.querySelector('form'))return
-  const input=screen.querySelector('#unlockPin')
+  const take=keypad(screen)
   screen.querySelector('form').onsubmit=e=>{
    e.preventDefault()
-   const pin=input.value
-   input.value=''
+   const [pin]=take()
    run(screen,async active=>{if(await verifyPin(pin)&&active())unlock()})
   }
   if(config.credential){
    const bio=screen.querySelector('#bioUnlock')
    supportsPlatform().then(supported=>{
-    if(supported)bio.hidden=false
-    else screen.querySelector('[role=status]').textContent='Biometrik tidak tersedia. Masukkan PIN.'
+    if(gate!==screen)return
+    if(supported){bio.hidden=false;tryBio()}
+    else {autoBio=null;screen.querySelector('[role=status]').textContent='Biometrik tidak tersedia. Masukkan PIN.'}
    })
    bio.onclick=()=>run(screen,async active=>{
-    await authenticate(config.credential)
-    if(active())unlock()
+    autoBio=null
+    const controller=new AbortController()
+    request=controller
+    try{
+     await authenticate(config.credential,controller.signal)
+     if(active())unlock()
+    }finally{if(request===controller)request=null}
    })
+   autoBio=()=>bio.click()
   }
  }
 
@@ -213,11 +283,11 @@ const appLock=(()=>{
   panel.querySelector('[role=status]').textContent=message
   if(!pinAvailable())return
   if(!enabled)return bindPin(panel)
+  const take=keypad(panel)
   $('#lockNow').onclick=lock
   panel.querySelector('form').onsubmit=e=>{
    e.preventDefault()
-   const input=$('#currentPin'),pin=input.value
-   input.value=''
+   const [pin]=take()
    run(panel,async active=>{if(await verifyPin(pin)&&active())manage()})
   }
  }
@@ -227,12 +297,13 @@ const appLock=(()=>{
    <button class="wide cta">${config?'Simpan PIN baru':'Aktifkan PIN'}</button></form>`
  }
  function bindPin(panel){
+  const take=keypad(panel)
   panel.querySelector('form').onsubmit=e=>{
    e.preventDefault()
-   const pin=$('#newPin').value
+   const [pin,confirmation]=take()
    const status=panel.querySelector('[role=status]')
    if(!/^\d{6}$/.test(pin))return status.textContent=pinError
-   if(pin!==$('#confirmPin').value)return status.textContent='Kedua PIN belum sama.'
+   if(pin!==confirmation)return status.textContent='Kedua PIN belum sama.'
    const wasEnabled=!!config
    run(panel,async active=>{
     const next=await pinConfig(pin)
@@ -300,8 +371,9 @@ const appLock=(()=>{
   }
   if(!config)return cover(false)
   // Background tabs may be frozen. Check elapsed time before revealing the page.
-  if(start&&(Date.now()-start.wall>=60000||performance.now()-start.mono>=60000||Date.now()<start.wall))lock()
+  if(start&&!locked&&(Date.now()-start.wall>=60000||performance.now()-start.mono>=60000||Date.now()<start.wall))lock()
   else cover(locked)
+  tryBio()
  }
  function start(){
   d.addEventListener('close',()=>{
@@ -314,6 +386,7 @@ const appLock=(()=>{
   document.addEventListener('visibilitychange',()=>document.hidden?background():foreground())
   addEventListener('pagehide',background)
   addEventListener('pageshow',foreground)
+  addEventListener('focus',tryBio)
   addEventListener('storage',e=>{
    if(e.key!==key&&e.key!==null)return
    if(raw===read())return

@@ -339,8 +339,6 @@ dialog:has(#transaction) header h2{margin:0;font:25px Rapor,Georgia,serif}
 #deviceGate::backdrop{background:var(--bg);animation:none}
 #deviceGate img{border-radius:14px}
 #deviceGate h2{font:26px Rapor,Georgia,serif;margin:12px 0 22px}
-#deviceGate input,#securityPanel input{background:var(--bg);color:var(--ink);font-size:23px;text-align:center;letter-spacing:.4em;text-indent:.4em;min-height:52px}
-#deviceGate input::placeholder,#securityPanel input::placeholder{letter-spacing:normal;font-size:16px;color:var(--sub)}
 #deviceGate [role=status],#securityPanel [role=status]{color:var(--detail,var(--blue))}
 #securityPanel [role=status]:not(:empty){margin:8px 0 14px}
 #securityPanel label{margin-top:10px}
@@ -350,3 +348,14 @@ body.light #disableLock{color:#952c29}
 .monthSelector{display:flex;gap:10px;align-items:center}
 .monthSelector button:nth-child(2){flex:1;font-size:15px;border-radius:22px}
 textarea[data-memo]{display:block;resize:none;white-space:pre;overflow:hidden;color:var(--ink);line-height:1.5}
+html,body,dialog{overscroll-behavior-y:none}
+.pinSlot{width:100%;padding:8px;margin:4px 0;background:var(--bg);color:var(--sub);font-size:13px}
+.pinSlot[aria-pressed=true]{border-color:var(--blue)}
+.pinSlot span{display:block;letter-spacing:6px;color:var(--ink);font:18px monospace;margin-top:5px}
+.pinPad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.pinPad button{padding:9px;font-size:19px;touch-action:manipulation}
+.pinPad button:active{background:var(--dayTint)}
+#deviceGate{padding:16px}
+#deviceGate h2{margin:6px 0 12px}
+#deviceGate form .cta{display:none}
+#deviceGate [role=status]{min-height:20px}

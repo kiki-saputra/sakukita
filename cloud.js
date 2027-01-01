@@ -217,7 +217,13 @@ const cloud = (() => {
   const {data,error}=await client.functions.invoke('scan-receipt',{
    body:image,headers:{'Content-Type':'image/jpeg'},signal:AbortSignal.timeout(40000)
   })
-  if(error||!canScan())throw Error()
+  if(error){
+   const response=error.context
+   const body=await response?.json?.().catch(()=>null)
+   const fallback={401:'LOGIN',403:'OWNER',413:'IMAGE',415:'IMAGE',404:'FUNCTION',502:'LEGACY',504:'TIMEOUT'}
+   throw Error(body?.code||fallback[response?.status]||'NETWORK')
+  }
+  if(!canScan())throw Error('LOGIN')
   return data
  }
  return {canScan,scan,status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}

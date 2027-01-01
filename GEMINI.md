@@ -17,3 +17,9 @@ Gunakan proyek Supabase yang sama dengan akun SakuKita. Hanya pemilik dengan ID 
 6. Jika hasil berlabel OCR lokal, cek nama fungsi, UID, model dan kuota. Saat offline, OCR lokal memerlukan cache aplikasi yang sudah lengkap.
 
 Foto dikompresi di perangkat. Fungsi ini tidak menyimpan foto atau mencatat isi struk ke log. Pemrosesan Google mengikuti ketentuan layanan Gemini API. Gunakan OCR lokal untuk struk sensitif.
+
+## Memperbarui fungsi lama ke v32
+
+Pembaruan GitHub Pages hanya memperbarui aplikasi. Buka **Edge Functions → scan-receipt → Code** dan ganti seluruh isi index.ts dengan [kode terbaru](supabase/functions/scan-receipt/index.ts), lalu pilih **Deploy updates**. Nama fungsi dan dua secret tetap sama. Tidak perlu mengubah JWT untuk mendiagnosis 502.
+
+Coba scan ulang. Kode lama hanya memberi pesan umum 502. Versi ini menampilkan alasan yang diketahui saat beralih ke OCR. Log diagnostik aplikasi hanya memuat kode tetap dan status HTTP jika tersedia. QUOTA dapat berarti batas sesaat atau kuota habis. MODEL berarti model tidak ditemukan atau tidak didukung. Cek ID model yang tersedia untuk proyek di Google AI Studio sebelum mengganti GEMINI_MODEL. Jalankan tes simulasi dengan Node 24 melalui `node tests/scan.cjs`.

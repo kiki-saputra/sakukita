@@ -429,10 +429,37 @@ function receiptDraft(text){
  const category=[[/indomaret|alfamart|alfamidi|minimarket/i,'Minimarket'],[/spbu|pertamina|bensin/i,'Bensin'],[/resto|warung|kopi|cafe|kantin|bakso/i,'Kafe & Resto'],[/apotek|klinik/i,'Kesehatan'],[/parkir/i,'Parkir']].find(([rule])=>rule.test(text))?.[1]||'Belanja'
  return {shop,amount,category,date:validDate(day+'T12:00')?day:today}
 }
+function scanProblem(error){
+ const messages={
+  KEY_INVALID:'Kunci Gemini tidak valid atau kedaluwarsa. Perbarui GEMINI_API_KEY.',
+  KEY_MISSING:'GEMINI_API_KEY belum diisi di Supabase.',
+  CONFIG:'Periksa secret RECEIPT_USER_ID di Supabase.',
+  ACCESS:'Google menolak akses. Periksa izin kunci dan akses Gemini API.',
+  QUOTA:'Kuota atau batas permintaan Gemini tercapai. Cek penggunaan di AI Studio.',
+  MODEL:'Model tidak tersedia. Periksa GEMINI_MODEL di Supabase.',
+  IMAGE:'Foto gagal diproses. Coba foto ulang atau perkecil gambar.',
+  RESPONSE:'Format hasil Gemini tidak sesuai.',
+  PARAMETERS:'Google menolak format permintaan. Periksa konfigurasi scan-receipt.',
+  PROVIDER:'Layanan Gemini gagal merespons. Coba lagi nanti.',
+  BLOCKED:'Gemini menolak memproses foto ini.',
+  INCOMPLETE:'Jawaban Gemini tidak lengkap.',
+  TOTAL:'Gemini tidak menemukan total. Pastikan bagian bawah struk terlihat.',
+  AUTH_SERVICE:'Layanan autentikasi Supabase bermasalah.',
+  LOGIN:'Sesi tidak valid. Masuk kembali ke SakuKita.',
+  OWNER:'Akun ini tidak cocok dengan RECEIPT_USER_ID.',
+  FUNCTION:'Fungsi scan-receipt tidak ditemukan di Supabase.',
+  LEGACY:'Server mengembalikan 502 tanpa rincian. Pastikan scan-receipt sudah diperbarui ke v32.',
+  NETWORK:'Tidak dapat terhubung ke layanan scan.',
+  TIMEOUT:'Waktu tunggu scan habis. Coba lagi.'
+ }
+ const code=error?.message
+ return Object.hasOwn(messages,code)?messages[code]:'Scan Gemini gagal.'
+}
 function geminiDraft(data){
  const clean=v=>typeof v==='string'?v.trim().slice(0,80):''
  const valid=v=>Number.isSafeInteger(v)&&Math.abs(v)<=maxRupiah
- if(!valid(data?.amount)||data.amount<=0||!Array.isArray(data.items))throw Error()
+ if(!valid(data?.amount)||data.amount<0||!Array.isArray(data.items))throw Error('RESPONSE')
+ if(!data.amount)throw Error('TOTAL')
  const items=data.items.slice(0,150).filter(i=>clean(i?.name)&&valid(i.total))
  const day=clean(data.date)
  return {amount:data.amount,shop:clean(data.shop),category:cats.includes(data.category)?data.category:'Belanja',
@@ -487,11 +514,11 @@ function scanReceipt(){
      try{
       const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9))
       if(!active())return
-      if(!image)throw Error()
+      if(!image)throw Error('IMAGE')
       draft=geminiDraft(await cloud.scan(image))
       source='Gemini'
       text=draft.lines
-     }catch{source='Gemini tidak tersedia atau total tidak jelas. Hasil OCR lokal'}
+     }catch(error){source=scanProblem(error)+' Hasil OCR lokal'}
      if(!active())return
     }
     if(!draft){
@@ -522,7 +549,7 @@ function scanReceipt(){
     $('#note').value=draft.shop
     $('#when').value=draft.date+iso(new Date()).slice(10,16)
     choose(cats.indexOf(draft.category))
-    $('dialog form').insertAdjacentHTML('afterbegin',`<div class=scanHint><b>${source}</b><br>${draft.mismatch?"Rincian tidak cocok dengan total. ":""}${draft.amount?'Periksa nominal, toko, kategori dan tanggal.':'Total belum terbaca. Isi nominal dan periksa tanggal.'} Bila tanggal tidak terbaca, dipakai hari ini.<details><summary>Lihat rincian struk</summary><pre>${esc(text)}</pre></details><button type=button class=wide id=splitScan>Bagi tagihan</button></div>`)
+    $('dialog form').insertAdjacentHTML('afterbegin',`<div class=scanHint><b>${esc(source)}</b><br>${draft.mismatch?"Rincian tidak cocok dengan total. ":""}${draft.amount?'Periksa nominal, toko, kategori dan tanggal.':'Total belum terbaca. Isi nominal dan periksa tanggal.'} Bila tanggal tidak terbaca, dipakai hari ini.<details><summary>Lihat rincian struk</summary><pre>${esc(text)}</pre></details><button type=button class=wide id=splitScan>Bagi tagihan</button></div>`)
     $('#splitScan').onclick=()=>{
      const amount=rupiahValue($('#amt'))
      if(!amount||amount>maxRupiah)return alert('Periksa total dahulu.')

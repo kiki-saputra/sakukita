@@ -43,7 +43,7 @@ function erase(id){if(confirm('Hapus catatan?')){db.rows=db.rows.filter(r=>r.id!
 function voice(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return pop('Suara tidak tersedia','Gunakan input manual.');let rec=new R;rec.lang='id-ID';rec.onresult=e=>heard(e.results[0][0].transcript);rec.onerror=()=>pop('Suara belum dikenali','Cek izin mikrofon atau gunakan input manual.');rec.start()}
 function profile(){pop('Profil','<input id=name maxlength=24 value="'+esc(db.name)+'"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#name').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi','<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="db.light=!db.light;save()">Ganti tema terang / gelap</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><small>Catatan disimpan di perangkat ini. Menghapus data aplikasi juga menghapus catatan.</small>')}
+function settings(){pop('Preferensi','<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="db.light=!db.light;save()">Ganti tema terang / gelap</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Catatan disimpan di perangkat ini. Menghapus data aplikasi juga menghapus catatan.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 render()
@@ -69,4 +69,42 @@ function heard(text){
  edit(0,income,amount,text)
  const options=income?inc:cats
  choose(options.indexOf(options.includes(category)?category:'Lainnya'))
+}
+const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
+const validMonth=m=>/^\d{4}-(0[1-9]|1[012])$/.test(m)
+const validKey=k=>/^[01]/.test(k)&&validMonth(k.slice(1))
+const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(s)&&!isNaN(Date.parse(s+'Z'))&&new Date(s+'Z').toISOString().slice(0,16)===s
+const positive=n=>Number.isSafeInteger(n)&&n>0
+const spaceOK=n=>n===0||n===1
+const collection=(xs,test)=>Array.isArray(xs)&&xs.every(x=>object(x)&&positive(x.id)&&test(x))&&new Set(xs.map(x=>x.id)).size===xs.length
+const limitsOK=x=>object(x)&&Object.entries(x).every(([k,v])=>validKey(k)&&Number.isSafeInteger(v)&&v>=0)
+function validData(x){
+ return object(x)&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
+ Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&
+ collection(x.rows,r=>spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
+ collection(x.bills,b=>typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')
+}
+function backup(){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'sakukitaWebV1',data:db},null,2)],{type:'application/json'}))
+ a.download='SakuKita-'+today+'.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function restorePicker(){
+ pop('Pulihkan data','<p>Pilih backup JSON. Kedua ruang dan semua preferensi akan diganti.</p><input type=file accept=".json,application/json"><p role=alert></p>')
+ $('dialog input').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  const msg=$('dialog [role=alert]')
+  try{
+   const payload=JSON.parse(await file.text())
+   const x=payload.format==='sakukitaWebV1'?payload.data:payload
+   if(!validData(x))throw Error()
+   if(!msg.isConnected||!d.open||!confirm('Ganti semua data Pribadi dan Keluarga dengan '+x.rows.length+' transaksi dan '+x.bills.length+' tagihan dari backup?'))return
+   localStorage.setItem('sakukitaWebV1',JSON.stringify(x))
+   location.reload()
+  }catch{msg.textContent='Backup tidak valid atau penyimpanan penuh. Data lama tetap aman.'}
+  finally{e.target.value=''}
+ }
 }

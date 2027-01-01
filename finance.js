@@ -30,13 +30,85 @@ function pocketPicker(r){
  return `<label>Dompet<select id=pocket>${pockets().map(w=>`<option value="${w.id}" ${w.id===(r?.pocket??0)?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>`
 }
 function totalOpening(){return pockets().reduce((s,w)=>s+w.opening,0)}
+// A transfer is stored once, outside rows. Only per-wallet balances use its two sides.
+function walletBalances(excludeId){
+ const balances=new Map(pockets().map(w=>[w.id,w.opening]))
+ const change=(id,n)=>balances.set(id,balances.get(id)+n)
+ for(const r of rows(''))change(r.pocket??0,r.kind?r.amount:-r.amount)
+ for(const t of db.transfers||[]){
+  if(t.id===excludeId||t.space!==space||t.date>today)continue
+  change(t.from,-t.amount)
+  change(t.to,t.amount)
+ }
+ return balances
+}
+function spaceTransfers(){
+ return (db.transfers||[]).filter(t=>t.space===space)
+}
 function pocketPanel(){
- const history=rows('')
- return `<section><h2>Dompet <i>kamu.</i></h2><small>Saldo dicatat manual. Ketuk dompet untuk mengubah saldo awal.</small>
- ${pockets().map(w=>{
-  const a=history.filter(r=>(r.pocket??0)===w.id)
-  return `<button class=entry onclick="pocketEdit(${w.id})"><span>${esc(w.name)}<small>${a.length} transaksi</small></span>${money(w.opening+sum(a,1)-sum(a))} ›</button>`
- }).join('')}<button class="wide cta" onclick="pocketEdit()">＋ Tambah dompet</button></section>`
+ const balances=walletBalances(),counts=new Map()
+ for(const r of rows(''))counts.set(r.pocket??0,(counts.get(r.pocket??0)||0)+1)
+ const count=spaceTransfers().length
+ return `<section><h2>Dompet <i>kamu.</i></h2><small>Ketuk dompet untuk mengubah saldo awal.</small>
+ ${pockets().map(w=>`<button class="entry walletEntry" onclick="pocketEdit(${w.id})"><span>${esc(w.name)}<small>${counts.get(w.id)||0} transaksi</small></span><b>${money(balances.get(w.id))} ›</b></button>`).join('')}
+ <div class="row walletActions"><button onclick="pocketEdit()">＋ Tambah dompet</button>
+ <button class=cta onclick="transferForm()">⇄ Transfer</button></div>
+ ${count?`<button class="entry transferHistory" onclick="transferHistory()"><span>Riwayat transfer</span>${count} ›</button>`:''}</section>`
+}
+function transferHistory(){
+ const names=new Map(pockets().map(w=>[w.id,esc(w.name)]))
+ const sorted=spaceTransfers().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)
+ pop('Riwayat transfer',`<small>Semua bulan · ${space?'Keluarga':'Pribadi'}. Ketuk untuk mengubah atau menghapus.</small>
+ ${sorted.map(t=>`<button class="entry walletEntry" onclick="transferForm(${t.id})">
+ <span>${names.get(t.from)} → ${names.get(t.to)}<small>${dateLabel(t.date)}${t.note?' · '+esc(t.note):''}</small></span>
+ <b>${money(t.amount)} ›</b></button>`).join('')}`)
+}
+function transferForm(id){
+ const wallets=pockets(),current=spaceTransfers().find(t=>t.id===id)
+ if(wallets.length<2)return pop('Transfer antar dompet',`<p>Tambahkan dompet tujuan dulu, misalnya BCA atau DANA.</p>
+ <button class="wide cta" onclick="pocketEdit()">＋ Tambah dompet</button>`)
+ const options=selected=>wallets.map(w=>`<option value="${w.id}" ${selected===w.id?'selected':''}>${esc(w.name)}</option>`).join('')
+ const balances=walletBalances(id)
+ pop(current?'Edit transfer':'Transfer antar dompet',`<form id=transferForm>
+ <small>${space?'Keluarga':'Pribadi'} · Saldo total tetap. Transfer tidak dihitung sebagai pemasukan atau pengeluaran.</small>
+ <label>Dari<select id=sourceWallet>${options(current?.from??0)}</select></label>
+ <label>Ke<select id=targetWallet>${options(current?.to??wallets[1].id)}</select></label>
+ <label>Nominal (Rp)<input id=moveAmount type=number required min=1 max=999999999999 inputmode=numeric placeholder="0" value="${current?.amount??''}"></label>
+ <div id=movePreview aria-live=polite></div>
+ <label>Tanggal<input id=moveDate required type=date min="1000-01-01" max="${today}" value="${current?.date||today}"></label>
+ <label>Catatan (opsional)<input id=moveNote maxlength=120 value="${esc(current?.note||'')}"></label>
+ ${current?'<button type=button id=deleteMove class=wide>Hapus transfer</button>':''}
+ <footer><button type=button onclick="d.close()">Batal</button><button class=cta>Simpan transfer</button></footer>
+ </form>`)
+ const form=$('#transferForm'),source=$('#sourceWallet'),target=$('#targetWallet'),amount=$('#moveAmount')
+ function preview(){
+  for(const option of target.options)option.disabled=option.value===source.value
+  if(target.value===source.value)target.value=wallets.find(w=>w.id!==+source.value).id
+  const value=amount.validity.valid?+amount.value:0
+  const after=balances.get(+source.value)-value
+  $('#movePreview').innerHTML=`<small>Saldo hari ini setelah transfer</small>
+  ${[[source,after],[target,balances.get(+target.value)+value]].map(([field,n])=>`<div><span>${esc(field.selectedOptions[0].text)}</span><b>${money(n)}</b></div>`).join('')}`
+ }
+ form.oninput=preview
+ preview()
+ if(current)$('#deleteMove').onclick=()=>{
+  if(!confirm('Hapus transfer '+money(current.amount)+' dan kembalikan saldo kedua dompet?'))return
+  db.transfers=db.transfers.filter(t=>t.id!==id)
+  d.close();save()
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const from=+source.value,to=+target.value,value=+amount.value,date=$('#moveDate').value
+  if(!positive(value)||from===to||!balances.has(from)||!balances.has(to)||!validDate(date+'T00:00')||date>today)return alert('Periksa dompet, nominal, dan tanggal.')
+  if(spaceTransfers().some(t=>t.id!==id&&t.date===date&&t.amount===value&&t.from===from&&t.to===to)&&
+   !confirm('Sudah ada transfer serupa pada tanggal ini. Simpan sebagai transfer terpisah?'))return
+  if(value>balances.get(from)&&!confirm('Saldo dompet asal akan minus. Tetap catat transfer?'))return
+  const data={id:id??uid(),space,from,to,date,amount:value,note:$('#moveNote').value.trim()}
+  if(current)Object.assign(current,data)
+  else (db.transfers??=[]).push(data)
+  form.onsubmit=null
+  d.close();save()
+ }
 }
 function pocketEdit(id){
  if(id===0)return wallet()
@@ -56,10 +128,13 @@ function pocketEdit(id){
  }
 }
 function validFinance(x){
- const hasWallet=(r,room)=>r.pocket===undefined||r.pocket===0||x.pockets?.some(w=>w.id===r.pocket&&w.space===room)
+ const walletExists=(id,room)=>id===0||x.pockets?.some(w=>w.id===id&&w.space===room)
+ const hasWallet=(r,room)=>r.pocket===undefined||walletExists(r.pocket,room)
  return (x.accent===undefined||Object.hasOwn(accents,x.accent))&&
  (x.theme===undefined||['dark','light','system'].includes(x.theme))&&
  (x.pockets===undefined||collection(x.pockets,w=>spaceOK(w.space)&&typeof w.name==='string'&&Number.isSafeInteger(w.opening)&&w.opening>=0))&&
+ (x.transfers===undefined||collection(x.transfers,t=>spaceOK(t.space)&&walletExists(t.from,t.space)&&walletExists(t.to,t.space)&&
+ t.from!==t.to&&positive(t.amount)&&typeof t.note==='string'&&typeof t.date==='string'&&validDate(t.date+'T00:00')))&&
  x.rows.every(r=>hasWallet(r,r.space))&&x.bills.every(b=>hasWallet(b,+b.key[0]))&&
  (x.loans===undefined||collection(x.loans,l=>spaceOK(l.space)&&spaceOK(l.type)&&typeof l.name==='string'&&positive(l.amount)&&
  typeof l.due==='string'&&(!l.due||validDate(l.due+'T00:00'))&&Array.isArray(l.payments)&&

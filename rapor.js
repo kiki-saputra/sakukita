@@ -2,6 +2,10 @@
 const reportColors=['#a4c1ac','#ffdd83','#ee9a82','#bab1dc','#84bade','#e6adc5','#cfb9a5','#9acfc9']
 const monthTitle=m=>new Date(m+'-01T12:00').toLocaleString('id-ID',{month:'long'})
 const reportPercent=n=>n.toLocaleString('id-ID',{maximumFractionDigits:1})+'%'
+function dailyAverage(total,period){
+ const divisor=period===today.slice(0,7)?Number(today.slice(8)):Number(dayOf(period,31))
+ return Math.round(total/divisor)
+}
 function monthlyReport(entries){
  const k=Number(filter===2),title=k?'Pemasukan':'Pengeluaran'
  const selected=entries.filter(r=>r.kind===k)
@@ -22,7 +26,7 @@ function monthlyReport(entries){
   name,value,share:100*value/total,color:reportColors[i%reportColors.length],
   icon:(k?['💼','🎁','🏪','🎁','•'][inc.indexOf(name)]:icons[cats.indexOf(name)])||'•'
  }))
- return {title,k,total,other,selected,previous,last,days,active:dates.size,peak,peakDay,ranked,
+ return {title,k,total,average:dailyAverage(total,month),other,selected,previous,last,days,active:dates.size,peak,peakDay,ranked,
   count:filter?selected.length:entries.length,period:month,name:monthTitle(month),year:month.slice(0,4),
   room:space?'Keluarga':'Pribadi',lastName:monthTitle(last),
   change:previous?(total>previous?'+':'')+reportPercent((total-previous)*100/previous):'—'}
@@ -47,9 +51,9 @@ function statisticsPage(entries){
    <button onclick="reportComparison()" aria-label="Bandingkan dengan bulan lalu"><b>${r.change} ›</b>
     <small>vs bulan lalu<br>${r.lastName} ${r.last.slice(0,4)}</small></button>
   </div>
-  <div class="reportLine reportPair ${Math.max(filter?0:other,total/r.days)>=1e9?'largePair':''}">
+  <div class="reportLine reportPair ${Math.max(filter?0:other,r.average)>=1e9?'largePair':''}">
    <div><small>${filter?'Jumlah catatan':'Pemasukan'}</small>${filter?r.count:money(other)}</div>
-   <div><small>Rata-rata/hari</small>${money(total/r.days)}</div>
+   <div><small>Rata-rata/hari</small>${money(r.average)}</div>
   </div>
   <div class="reportLine reportPeak"><small>Hari tertinggi · ${r.peakDay}</small>${peak?money(peak.value):'Belum ada data'}</div>
   <div class="reportLine reportActions">
@@ -117,8 +121,9 @@ function reportPoster(r){
  reportSketch(ctx,'book',607,126)
  panel(32,218,656,158,'#f9ccaf')
  tag(title.toUpperCase(),58,253)
- line(money(total),56,324,68,603)
- note(n+' catatan · '+active+' dari '+days+' hari tercatat',58,357)
+ line(money(total),56,319,63,603)
+ line(n+' catatan · '+active+' dari '+days+' hari',58,354,18,255,'sans',body)
+ line('Rata-rata/hari · '+money(r.average),661,354,18,330,'bold',body,'right')
  reportSketch(ctx,'wallet',618,253)
  panel(32,390,320,128,green)
  line(previous?r.change:'—',56,447,52,272,'Rapor','#21543d')

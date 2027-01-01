@@ -47,7 +47,7 @@ Lihat [panduan Supabase](CLOUD.md). Mode lokal tetap tersedia tanpa akun. Versi 
 - Beranda → Kalau aku beli… menghitung uang bebas dari saldo hari ini setelah pembelian, cadangan, dan tagihan tertunggak atau jatuh tempo sebelum tanggal gajian. Simulasi ini sementara. Perkiraan saldo akhir bulan memakai rata-rata pengeluaran bulan berjalan di luar pembayaran tagihan, tanpa pemasukan baru. Skenario hemat dan boros mengubah rata-rata sebesar 20%.
 
 ### Rapor bulanan
-Di Statistik, ketuk Rapor lengkap untuk melihat poster atau Ekspor PDF untuk mengunduh gambar rapor satu halaman. Tab Semua menampilkan kedua arus kas dengan fokus pada pengeluaran di poster. Pilih Pemasukan untuk rapor pemasukan. Ketuk kategori untuk melihat transaksi atau angka perubahan untuk membandingkan dua bulan penuh. Rata-rata memakai seluruh hari kalender, termasuk hari tanpa catatan. Transaksi berulang ikut dihitung.
+Di Statistik, ketuk Rapor lengkap untuk melihat poster atau Ekspor PDF untuk mengunduh gambar rapor satu halaman. Tab Semua menampilkan kedua arus kas dengan fokus pada pengeluaran di poster. Pilih Pemasukan untuk rapor pemasukan. Ketuk kategori untuk melihat transaksi atau angka perubahan untuk membandingkan dua bulan penuh. Rata-rata membagi total bulanan dengan jumlah hari kalender sampai hari ini untuk bulan berjalan dan seluruh hari kalender untuk bulan lainnya. Hari tanpa catatan tetap dihitung. Transaksi berulang ikut dihitung.
 
 Ekspor tabel yang memuat jurnal tetap tersedia di Atur dan di bagian bawah Statistik. Font DM Serif Display tersedia offline dengan lisensi SIL OFL di vendor/dmserif.
 
@@ -55,3 +55,8 @@ Ekspor tabel yang memuat jurnal tetap tersedia di Atur dan di bagian bawah Stati
 Ketuk total pengeluaran untuk rincian kategori, jumlah catatan untuk daftar bulan pilihan, atau batang Senin–Minggu untuk melihat transaksi pengeluaran pada hari tersebut sepanjang bulan. Tombol mata menyembunyikan nominal di Beranda. Input manual tersedia lewat tombol +.
 
 Di Catatan, ketuk kepala tanggal untuk membuka atau menutup daftarnya. Angka harian adalah pemasukan dikurangi pengeluaran yang sesuai filter. Tampilan kalender membuka tanggal yang dipilih dalam daftar. Menu ••• memuat pilihan semua bulan, buka atau ciutkan semua hari, dan ekspor. Font Caveat disertakan untuk penggunaan offline dengan lisensi SIL OFL di vendor/caveat.
+
+### Transfer antar dompet
+Pilih + → Transfer antar dompet atau Budgeting → Transfer. Gunakan dua dompet berbeda dalam ruang yang sama. Saldo ditampilkan setelah memperhitungkan transfer. Jika saldo asal akan minus atau ada transfer serupa, periksa konfirmasi sebelum menyimpan.
+
+Buka Budgeting → Riwayat transfer untuk mengedit atau menghapus. Setiap transfer disimpan satu kali dalam data ruang terkait dan ikut dalam backup JSON serta sinkronisasi akun. Transfer tidak mengubah saldo gabungan, pemasukan, pengeluaran, budget, atau jumlah transaksi di laporan.

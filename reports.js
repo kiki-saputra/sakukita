@@ -59,7 +59,7 @@ async function excelReport({data,years,months,cats,period,caption,icon}){
  book.calcProperties.fullCalcOnLoad=true
  const logo=book.addImage({base64:icon,extension:'png'})
  const rgb=v=>({argb:'FF'+v})
- const fmt='"Rp" #,##0;[Red]("Rp" #,##0);"Rp" 0'
+ const fmt='"Rp" #,##0;[Red]"−Rp" #,##0;"Rp" 0'
  const fx=(formula,result)=>({formula,result})
  const dateOf=s=>new Date(s+'T00:00:00Z')
  function row(sheet,i,values,shade='FFFFFF',size=11,bold=false,color=ink,height=23){
@@ -161,6 +161,13 @@ function pdfReport({data,years,months,cats,period,caption,icon}){
  const box=(x,y,w,h,color)=>pdf.setFillColor('#'+color).rect(x,y,w,h,'F')
  const font=(size,bold,color)=>pdf.setFont('helvetica',bold?'bold':'normal').setFontSize(size).setTextColor('#'+color)
  function write(s,x,y,size=10,bold=false,color=ink,align='left'){
+  // The built-in Helvetica font lacks U+2212. Draw the sign before the number.
+  if(String(s).startsWith('−Rp ')){
+   s=s.slice(1)
+   const left=align==='right'?x-font(size,bold,color).getTextWidth(s)-size*.6:x
+   box(left,y-size*.35,size*.49,size*.08,color)
+   if(align==='left')x+=size*.6
+  }
   font(size,bold,color).text(clean(s),x,y,{align})
  }
  let y=0,section=''
@@ -228,7 +235,11 @@ function pdfReport({data,years,months,cats,period,caption,icon}){
  if(data.length){
   table('Ringkasan per tahun',['Tahun',...flowTitles],[94,64,125,125,125],groupRows(years),[1,2,3,4])
   if(cats.length)table('Pengeluaran per kategori',['Kategori','Transaksi','Jumlah','Porsi'],[192,78,166,97],cats.map(([k,a])=>[k,a.length,money(sum(a)),(100*sum(a)/totals[1]).toLocaleString('id-ID',{maximumFractionDigits:1})+'%']),[1,2,3])
-  table('Rekap per bulan',['Bulan',...flowTitles],[94,64,125,125,125],groupRows(months).map(([m,...values])=>[label(m),...values]),[1,2,3,4])
+  table('Rekap per bulan',['Bulan',...flowTitles,'Keluar/hari','Masuk/hari'],[64,56,82,82,85,82,82],
+   months.map(([m,a])=>{
+    const [count,out,inc,net]=balances(a)
+    return [label(m),count,...[out,inc,net,dailyAverage(out,m),dailyAverage(inc,m)].map(money)]
+   }),[1,2,3,4,5,6])
   start('Rincian transaksi')
   table('', ['Tanggal','Jam','Tipe','Kategori','Dompet','Catatan','Jumlah'],[65,41,81,82,70,105,89],
     data.map(r=>[r.date.slice(0,10).split('-').reverse().join('/'),r.date.slice(11,16),r.kind?'Pemasukan':'Pengeluaran',r.cat,r.accountName,r.note,money(r.amount)]),[6],true)

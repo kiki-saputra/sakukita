@@ -1,5 +1,7 @@
 
-const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>'Rp '+Math.round(n).toLocaleString('id-ID'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),iso=t=>new Date(t-t.getTimezoneOffset()*60000).toISOString(),today=iso(new Date()).slice(0,10)
+const $=q=>document.querySelector(q),d=$('dialog'),main=$('main'),money=n=>(Math.round(n)<0?'−Rp ':'Rp ')+Math.abs(Math.round(n)).toLocaleString('id-ID'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),iso=t=>new Date(t-t.getTimezoneOffset()*60000).toISOString()
+const dateLabel=date=>new Date(date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
+let today=iso(new Date()).slice(0,10)
 const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'
 let db=JSON.parse(cloud.data()||initialData),space=0,month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
@@ -39,7 +41,14 @@ function list(a){
 const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate
 const easing='cubic-bezier(.2,.75,.25,1)'
 let lastPage
+function refreshDay(){
+ if(document.hidden||d.open||salaryTab||today===iso(new Date()).slice(0,10))return
+ render()
+}
+document.addEventListener('visibilitychange',refreshDay)
+setInterval(refreshDay,60000)
 function render(){
+ today=iso(new Date()).slice(0,10)
  const oldTab=$('nav .on')?.getBoundingClientRect().left
  const oldAmount=$('main .big')?.textContent
 
@@ -63,7 +72,7 @@ let budget=page===5?budgetPanel(a,limit,out):''
 if(page===0)main.innerHTML=homePage(a,out,limit,values)
 if(page===1)notesPage()
 if(page===4)main.innerHTML=statisticsPage(a)
-if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+(salaryTab?salaryScreen():`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo sampai ${today}</em><div class=big>${money(totalOpening()+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
+if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+(salaryTab?salaryScreen():`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(today)}</em><div class="big walletTotal">${money(totalOpening()+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
  <button class="wide" onclick="walletHistory()">Rincian saldo</button></div>${pocketPanel()}${loanPanel()}<section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2 id=calendar>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${daily.map((_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`)
  if(page===0||page===5&&!salaryTab)main.insertAdjacentHTML('afterbegin','<div id="reminders">'+reminders()+'</div>')
  if(page===4)main.insertAdjacentHTML('beforeend','<button class="wide cta" onclick="exportMenu()">Ekspor tabel Excel / PDF</button>')
@@ -91,7 +100,7 @@ function distribution(){pop('Habisnya ke mana?',breakdown(0))}
 function number(title,n,fn){pop(title,'<form><input type=number required min=0 value="'+n+'"><button class="cta wide">Simpan</button></form>');$('form').onsubmit=e=>{e.preventDefault();fn(+e.target[0].value);d.close();save()}}
 function wallet(){number('Saldo awal Tunai',db.wallet[space],v=>db.wallet[space]=v)}
 function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=number min=1></label><label>Jumlah orang<input id=count type=number value=2 min=1></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=+$('#total').value;$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
-function add(){pop('Mau catat apa?','<button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button>')}
+function add(){pop('Mau catat apa?','<button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
 function choose(i){cat=i;$('#categories').innerHTML=(kind?inc:cats).map((x,j)=>`<button type=button class="${cat===j?'chosen':''}" onclick="choose(${j})"><b style="background:${['#c0dfce','#ffab93','#ffe095','#b9d6ef','#ddc3ef'][j%5]}">${kind?'＋':icons[j]}</b>${x}</button>`).join('')}
 function edit(id=0,k=0,virtual=''){
 let r=virtual?records(virtual).find(x=>x.id===id):db.rows.find(x=>x.id===id);kind=r?.kind??k
@@ -173,7 +182,7 @@ function restorePicker(){
   finally{e.target.value=''}
  }
 }
-const uid=()=>{let n=Date.now();while([...db.rows,...db.bills,...(db.goals||[]),...(db.pockets||[]),...(db.loans||[])].some(x=>x.id===n))n++;return n}
+const uid=()=>{let n=Date.now();while([...db.rows,...db.bills,...(db.goals||[]),...(db.pockets||[]),...(db.loans||[]),...(db.transfers||[])].some(x=>x.id===n))n++;return n}
 const validRef=s=>typeof s==='string'&&/^\d+@\d{4}-\d\d$/.test(s)&&validMonth(s.split('@')[1])
 const repeatOK=x=>!('repeat' in x)||typeof x.repeat==='boolean'
 const repeatBox=x=>`<label class="check"><input id=repeat type=checkbox ${x?.repeat?'checked':''}> Ulangi setiap bulan</label>`
@@ -308,7 +317,7 @@ function walletHistory(){
  <p>Pemasukan · ${money(sum(history,1))}</p>
  <p>Pengeluaran · ${money(sum(history))}</p>
  <strong>Saldo · ${money(totalOpening()+sum(history,1)-sum(history))}</strong>
- <hr><small>Semua bulan sampai ${today} · ${history.length} catatan</small>
+ <hr><small>Semua bulan sampai ${dateLabel(today)} · ${history.length} catatan</small>
  ${history.length?list(history):'<p>Belum ada transaksi.</p>'}`)
 }
 let filters={}

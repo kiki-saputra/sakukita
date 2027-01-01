@@ -40,7 +40,7 @@ function homePage(a,out,limit){
  </div>
  ${db.hide?'':weekChart(a)}
  <button class="entry wide simulateLink" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>
- ${db.hide?'':cashTrend()}
+ ${db.hide?'':'<div id="flowSlot"></div>'}
  <div class=recentHeading><em>${current?'Hari ini':'Catatan terbaru'}</em><button class=link onclick="go(1)">Lihat semua ›</button></div>
  ${db.hide?'':recent.length?journalDays(recent,false,true):list([])}`
 }

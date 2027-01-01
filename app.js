@@ -73,7 +73,17 @@ let a=rows(),out=sum(a),limit=inherited(db.limits)
 let budget=page===5?budgetPanel(a,limit,out):''
 if(page===0){
  main.innerHTML=homePage(a,out,limit)
- if(!db.hide)mountFlow()
+ const slot=$('#flowSlot')
+ if(slot){
+  try{
+   slot.innerHTML=cashTrend()
+   mountFlow()
+  }catch(error){
+   console.error('Arus kas gagal dimuat',error)
+   slot.innerHTML='<section>Grafik arus kas belum tersedia.<button class="link">Muat ulang</button></section>'
+   slot.querySelector('button').onclick=()=>location.reload()
+  }
+ }
 }
 if(page===1)notesPage()
 if(page===4)main.innerHTML=statisticsPage(a)
@@ -435,6 +445,7 @@ try{
  }
 }catch{}
 appLock.start()
+$('#startup')?.remove()
 
 function scanProblem(error){
  const messages={

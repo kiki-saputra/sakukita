@@ -1,5 +1,5 @@
-const cacheName = 'sakukita-shell-v18'
-const assets = ['./finance.js','./vendor/exceljs.js','./vendor/jspdf.js','./vendor/supabase.js','./cloud.js','./CLOUD.md','./ocr/tesseract.min.js','./ocr/worker.min.js','./ocr/tesseract-core-lstm.wasm.js','./ocr/ind.traineddata','./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
+const cacheName = 'sakukita-shell-v19'
+const assets = ['./reports.js','./finance.js','./vendor/exceljs.js','./vendor/jspdf.js','./vendor/supabase.js','./cloud.js','./CLOUD.md','./ocr/tesseract.min.js','./ocr/worker.min.js','./ocr/tesseract-core-lstm.wasm.js','./ocr/ind.traineddata','./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
 const root = self.registration.scope
 const urls = assets.map(path => new URL(path, root).href)
 self.addEventListener('install', event => {
@@ -15,7 +15,7 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName)
     try {
       const response = await fetch(request)
-      if (response.ok && !response.redirected && (!url.search || url.search === '?v=18')) {
+      if (response.ok && !response.redirected && (!url.search || url.search === '?v=19')) {
         await cache.put(key, response.clone()).catch(() => {})
       }
       return response

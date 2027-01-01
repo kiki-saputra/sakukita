@@ -6,25 +6,26 @@ function styleApp(){
  const color=accents[db.accent]||accents.Biru
  document.body.style.setProperty('--blue',color)
  document.body.style.setProperty('--detail',light?'color-mix(in srgb,'+color+' 48%, black)':color)
- document.querySelector('meta[name=theme-color]').content=light?'#faf8f4':'#050506'
+ document.querySelector('meta[name=theme-color]').content=db.palette==='AMOLED'?'#000000':light?'#faf8f4':'#050506'
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(db.theme==='system')styleApp()})
 function appearance(){
- const current=db.theme==='system'?'system':db.light?'light':'dark'
- pop('Tema dan warna',`<div class=palettes>${['Midnight','Latte','Lavender','Ocean'].map((n,i)=>'<button data-preset="'+i+'">'+n+'</button>').join('')}</div><form><label>Tampilan<select id=theme>
- ${[['dark','Gelap'],['light','Terang'],['system','Ikuti perangkat']].map(([k,n])=>`<option value="${k}" ${k===current?'selected':''}>${n}</option>`).join('')}</select></label>
+ const current=db.palette==='AMOLED'?'amoled':db.theme==='system'?'system':db.light?'light':'dark'
+ pop('Tema dan warna',`<div class=palettes>${['Midnight','Latte','Lavender','Ocean','AMOLED'].map((n,i)=>'<button data-preset="'+i+'">'+n+'</button>').join('')}</div><form><label>Tampilan<select id=theme>
+ ${[['dark','Gelap'],['amoled','AMOLED'],['light','Terang'],['system','Ikuti perangkat']].map(([k,n])=>`<option value="${k}" ${k===current?'selected':''}>${n}</option>`).join('')}</select></label>
  <h3>Warna aksen</h3><div class=swatches>${Object.entries(accents).map(([k,v])=>`<label><input type=radio name=tint value="${k}" style="background:${v}" ${k===(db.accent||'Biru')?'checked':''}>${k}</label>`).join('')}</div>
  <button class="wide cta">Terapkan</button></form>`)
  d.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   const i=+b.dataset.preset
   db.palette=b.textContent;db.light=i===1;db.theme=db.light?'light':'dark'
-  db.accent=['Biru','Persik','Lavender','Mint'][i]
+  db.accent=['Biru','Persik','Lavender','Mint',db.accent||'Biru'][i]
   d.close();save()
  })
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
   delete db.palette
   db.theme=$('#theme').value
+  if(db.theme==='amoled'){db.palette='AMOLED';db.theme='dark'}
   db.light=db.theme==='light'
   db.accent=$('input[name=tint]:checked').value
   d.close();save()

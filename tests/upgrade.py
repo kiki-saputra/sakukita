@@ -9,12 +9,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
   super().end_headers()
 with tempfile.TemporaryDirectory() as root,sync_playwright() as p:
  def extract():
-  # Only files that are part of the v41 application are needed.
-  for path in subprocess.check_output(['git','ls-tree','-r','--name-only','1a1bb62']).decode().splitlines():
+  # Only files that are part of the v42 application are needed.
+  for path in subprocess.check_output(['git','ls-tree','-r','--name-only','6d559fa']).decode().splitlines():
    if '/' in path and not path.startswith('vendor/'):continue
    target=Path(root,path)
    target.parent.mkdir(parents=True,exist_ok=True)
-   target.write_bytes(subprocess.check_output(['git','show','1a1bb62:'+path]))
+   target.write_bytes(subprocess.check_output(['git','show','6d559fa:'+path]))
  extract()
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=root))
  threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -31,14 +31,14 @@ with tempfile.TemporaryDirectory() as root,sync_playwright() as p:
  E("""async()=>{const reg=await navigator.serviceWorker.ready;const changed=new Promise(resolve=>navigator.serviceWorker.addEventListener("controllerchange",()=>resolve(true),{once:true}));await reg.update();await changed}""")
  t.reload()
  assert E("page===5&&!!document.querySelector('#calendar')&&validData(db)") and E('cloud.data()')==original
- assert E("typeof studio==='object'")
- assert E("async()=>!(await caches.keys()).includes('sakukita-shell-v41')")
+ assert E("typeof studio==='object'&&!!document.querySelector('#walletFold')")
+ assert E("async()=>!(await caches.keys()).includes('sakukita-shell-v42')")
  t.context.set_offline(True)
  t.reload()
- assert E("typeof studio==='object'&&page===5") and E('cloud.data()')==original
+ assert E("typeof studio==='object'&&!!document.querySelector('#walletFold')&&page===5") and E('cloud.data()')==original
  E("go(1)")
  t.on('dialog',lambda d:d.accept())
  E("erase(42);db.name='Terbaru';save()")
  assert E("!document.querySelector('#undoNotice')&&!db.rows.length")
  assert not errors,errors
- print('v41 → v42 online/offline OK')
+ print('v42 → v43 online/offline OK')

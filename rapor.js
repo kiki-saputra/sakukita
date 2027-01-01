@@ -66,10 +66,10 @@ function statisticsPage(entries){
    ${ranked.length?`<button onclick="reportEntries()">Semua ${ranked.length} kategori &nbsp;›</button>`:'<small>Belum ada '+subtitle+'.</small>'}</div>
    <button onclick="studio.ring(event)" aria-label="Pilih bagian kategori" class=groupRing style="background:${gradient?'conic-gradient('+gradient+')':'var(--line)'}"></button>
   </div>
-  ${ranked.map((g,i)=>`<button class="groupRow ${g.value>=1e9?'largeGroup':''}" onclick="reportEntries(${i})" style="--group:${g.color}">
-    <span>${g.icon}</span><span>${esc(g.name)}</span><small>${reportPercent(g.share)}</small><b>${money(g.value)} ›</b>
+  ${ranked.map((g,i)=>`${i===4?'<details class=moreGroups><summary>Lihat '+(ranked.length-4)+' kategori lainnya</summary>':''}<button class="groupRow ${g.value>=1e9?'largeGroup':''}" onclick="reportEntries(${i})" style="--group:${g.color}">
+    <span aria-hidden=true>${categoryArt(g.name,g.icon)}</span><span>${esc(g.name)}</span><small>${reportPercent(g.share)}</small><b>${money(g.value)} ›</b>
     <span class=groupTrack><span style="width:${g.share}%"></span></span>
-  </button>`).join('')}
+  </button>`).join('')}${ranked.length>4?'</details>':''}
  </section>
  <section><h2>Perkiraan 3 bulan</h2><h2>${money(previous*3)}</h2><small>Jika ${subtitle} tiap bulan sama dengan bulan lalu.</small>
  ${filter?'':'<hr>Selisih bulan ini · '+money(other-total)}</section>`

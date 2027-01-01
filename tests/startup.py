@@ -6,11 +6,13 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- for file in ['flow','app']:
+ for file in ['flow','studio','app']:
   t=b.new_page(service_workers='block')
   t.route('**/'+file+'.js*',lambda r:r.abort())
   t.goto('http://localhost:%s/'%server.server_port)
-  if file=='flow':
+  if file=='studio':
+   assert t.is_visible('#studioHome button') and t.is_visible('#flow')
+  elif file=='flow':
    assert t.is_visible('#flowSlot button') and t.is_visible('nav')
   else:
    t.wait_for_selector('#startup button')

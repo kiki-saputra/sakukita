@@ -549,3 +549,92 @@ body.light .link{color:var(--detail)}
  .syncBusy [data-cloud-status]::after,.syncBusy .cloudStatus::after,.loadingScan #scanStatus::after{animation:shimmer 1.6s infinite linear}
  @keyframes shimmer{to{background-position:170% 0}}
 }
+
+/* Compact screens and the bottom safe area */
+body{padding-bottom:calc(108px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+body nav{bottom:calc(10px + env(safe-area-inset-bottom));width:min(calc(100% - 20px),530px);padding:6px;display:grid;grid-template-columns:1fr 1fr minmax(44px,.9fr) minmax(44px,.9fr) 1fr 1fr;align-items:center;border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent);border-color:color-mix(in srgb,var(--sub) 27%,var(--card));box-shadow:0 6px 24px #0003,inset 0 1px #ffffff0a}
+body nav button{color:var(--sub);font-size:clamp(9px,2.75vw,11px);font-weight:550;line-height:1.25;padding:0;min-width:0;height:54px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border-radius:21px}
+body nav svg{margin:0;width:22px;height:22px}
+body nav .on{color:var(--detail);font-weight:700}
+body nav .on:before{border-radius:20px;background:color-mix(in srgb,var(--blue) 14%,var(--card))}
+body nav .cta{height:48px;background:var(--blue);color:#0d1c2a;box-shadow:0 3px 14px color-mix(in srgb,var(--blue) 16%,transparent)}
+body nav .cta+.cta{box-shadow:inset 1px 0 #10284430}
+body nav .cta svg{width:24px;height:24px}
+body nav [aria-label="Tambah"] svg{width:26px;height:26px}
+@media(prefers-reduced-motion:reduce){body nav .on{background:color-mix(in srgb,var(--blue) 15%,var(--card))}}
+:focus-visible{outline:2px solid var(--detail);outline-offset:2px}
+main>section,main>.paper{margin-block:16px;border-radius:20px}
+main>.shortcuts,.twins{gap:10px}
+main>.shortcuts button{border-radius:18px}
+.monthSelector{gap:8px}
+#period .monthSelector button:is(:first-child,:last-child){height:44px;width:44px;flex:none;padding:0;font:22px system-ui}
+.monthSelector button:nth-child(2){height:44px;padding:0 8px}
+.searchBar{margin:8px 0 16px;align-items:center}
+.searchBar #toggleFilters,.searchBar .journalMenu{height:44px;min-width:44px;padding-block:0}
+.findNote input{margin:0;font-size:16px}
+.findNote:focus-within{border-color:var(--detail)}
+.searchBar:has(input:focus) .viewSwitch{display:none}
+.daySheet{border-radius:20px;margin-bottom:20px}
+.daySheet summary{padding-block:14px}
+.noteItem{min-height:72px;padding-block:15px;gap:12px}
+.noteItem small{font:500 11px/1.5 system-ui;text-transform:none;letter-spacing:0;color:var(--sub)}
+.noteItem .txTitle{font-size:14px;letter-spacing:.05px}
+.noteItem b{font-size:clamp(15px,5cqw,19px)}
+.noteIcon,.groupRow>span:first-child{border-radius:14px}
+.noteIcon{width:36px;height:36px}
+.noteIcon svg,.groupRow svg{width:21px;height:21px}
+.fold{border-radius:18px;border:1px solid var(--line);background:var(--card);margin:10px 0}
+.fold summary,.moreGroups summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none;font-weight:600;padding:15px 16px}
+.fold summary::-webkit-details-marker,.moreGroups summary::-webkit-details-marker{display:none}
+.fold summary small{font-weight:400;font-size:12px;margin-top:3px}
+.fold summary:after,.moreGroups summary:after{content:'';width:7px;height:7px;border:solid var(--detail);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 4px 10px}
+.fold[open] summary:after,.moreGroups[open] summary:after{transform:rotate(225deg);margin-block:5px 0}
+.fold section{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 18px 18px}
+.fold section>h2{display:none}
+.moreGroups summary{font-size:13px;color:var(--detail);padding:14px 0}
+.moreGroups[open] summary{font-size:0}
+.moreGroups[open] summary:before{content:'Tampilkan lebih sedikit';font-size:13px}
+.groupRow{padding-block:12px}
+@media(max-width:365px){
+ body{padding-inline:12px}
+ body nav{width:calc(100% - 12px);padding:4px}
+ .noteItem{gap:8px}
+ .noteIcon{width:32px;height:32px;border-radius:12px}
+ .noteItem small{font-size:10px}
+ .searchBar #toggleFilters{padding-inline:6px}
+}
+#studioHome .quick{margin:10px 0 0;min-height:48px;padding-inline:14px}
+#studioHome .pulse{margin:16px 0}
+#studioHome .twins small{display:block}
+main .shortcuts button{min-height:76px;padding-block:12px}
+main .shortcuts button:after{display:none}
+main .shortcuts span{padding:0}
+main .walletTotal{margin:10px 0;font-family:Rapor,Georgia,serif;color:#291e20}
+main .paper:has(.walletTotal) button{margin:14px 0 0}
+#calendar{scroll-margin-top:80px}
+#results,.fold,.noteItem,.groupRow{scroll-margin-bottom:104px}
+.fold summary,.moreGroups summary{user-select:none;-webkit-tap-highlight-color:transparent}
+
+.palettes [data-preset="4"]{grid-column:1/-1;background:#000;border:1px solid #555;color:white}
+body[data-palette=AMOLED]{--bg:#000;--card:#000;--line:#2a2a2c;--ink:#fafafa;--sub:#acb1be;--dayTint:#080a0d;--dayEdge:#30343b;color-scheme:dark}
+body[data-palette=AMOLED] :is(nav,.overview,.pulse,.wrapped,.paper,.paperScan,.slip){background:#000;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+body[data-palette=AMOLED] :is(.paper small,.paper em,.paper .asOf){color:var(--sub)}
+body[data-palette=AMOLED] :is(.walletTotal,.reportCard .reportSum,.reportCard button,.reportCard strong,.reportCard b){color:var(--ink)}
+body[data-palette=AMOLED] .reportLine{border-color:var(--line)}
+body[data-palette=AMOLED] .shortcuts button{background:#000;border:1px solid var(--line);color:var(--ink)}
+#homeOrder>div{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:6px 0}
+#homeOrder label{display:flex;align-items:center;gap:10px;flex:1;color:var(--ink);font-size:14px;min-height:44px;margin:0}
+#homeOrder input{flex:none;margin:0;width:19px;height:19px;accent-color:var(--blue)}
+#homeOrder button{width:42px;height:44px;padding:0;font-size:20px}
+#homeOrder button:disabled{opacity:.25}
+.arrangeHome{color:var(--detail)}
+@media(prefers-reduced-motion:no-preference){
+ button{transition:transform 220ms cubic-bezier(.2,.85,.25,1.35),background-color 160ms ease,color 160ms ease}
+ button:active{transition-duration:70ms}
+ .fold[open]>section,.daySheet[open]>.noteItem,.moreGroups[open]>.groupRow{animation:revealRow 190ms ease-out}
+ nav .on svg{animation:tabLift 330ms ease-out}
+ @keyframes tabLift{0%{transform:translateY(1px)}45%{transform:translateY(-2px)}100%{transform:none}}
+ @keyframes revealRow{from{opacity:.4;transform:translateY(-5px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+body[data-palette=AMOLED] .reportCard h1 i{color:var(--detail)}

@@ -34,16 +34,21 @@ function homePage(a,out,limit){
   ${limit&&!db.hide&&out>=limit*.8?`<small class=budgetWarning>${out>=limit?'Batas budget tercapai':'Budget sudah terpakai 80% atau lebih'}</small>`:''}
   ${alerts}
  </section>
- <div class="row shortcuts">
+ ${homeLayout().filter(item=>item.show).map(({id})=>{
+  switch(id){
+   case 'shortcuts':return ` <div class="row shortcuts">
   <button class=yellow onclick="scanReceipt()">${shortcutArt(false)}<span><b>Scan struk</b>Foto, isi otomatis</span></button>
   <button class=purple onclick="split()">${shortcutArt(true)}<span><b>Split bill</b>Bagi rata bareng</span></button>
- </div>
- <div id=studioHome></div>
- ${db.hide?'':weekChart(a)}
- <button class="entry wide simulateLink" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>
- ${db.hide?'':'<div id="flowSlot"></div>'}
- <div class=recentHeading><em>${current?'Hari ini':'Catatan terbaru'}</em><button class=link onclick="go(1)">Lihat semua ›</button></div>
+ </div>`
+   case 'insight':return '<div id="studioHome"></div>'
+   case 'week':return db.hide?'':weekChart(a)
+   case 'plan':return ` <button class="entry wide simulateLink" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>`
+   case 'flow':return db.hide?'':'<div id="flowSlot"></div>'
+   case 'recent':return ` <div class=recentHeading><em>${current?'Hari ini':'Catatan terbaru'}</em><button class=link onclick="go(1)">Lihat semua ›</button></div>
  ${db.hide?'':recent.length?journalDays(recent,false,true):list([])}`
+  }
+ }).join('')}
+ <button class="wide link arrangeHome" onclick="personalizeHome()">Atur Beranda</button>`
 }
 function shortcutArt(split){
  const receipt='<path d="M7 2H39V43L34 39L29 43L23 39L17 43L12 39L7 43Z" fill="#fff9e9"/><path d="M13 10H32M13 15H27M17 23V25M29 23V25M19 29Q23 34 27 29"/>'
@@ -124,7 +129,7 @@ function journalItem(r,similar){
  const icon=(r.kind?['💼','🎁','🏪','🎁','＋']:icons)[index]||'•'
  const color=r.kind?'#a6d4b6':reportColors[Math.max(index,0)%reportColors.length]
  return `<button class=noteItem data-record="${r.id}@${r.virtual||''}" onclick="transactionDetail(${r.id},'${r.virtual||''}')">
-  <span class=noteIcon style="background:${color}">${categoryArt(r.cat,icon)}</span>
+  <span aria-hidden=true class=noteIcon style="background:${color}">${categoryArt(r.cat,icon)}</span>
   <span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(walletName(r))}</small>
    ${similar?'<small class=similar>Periksa · catatan serupa</small>':''}</span>
   <b class="${r.kind?'positive':''}">${r.kind?'+':'−'}${money(r.amount)}</b>
@@ -157,6 +162,27 @@ function openJournalDate(date){
 function categoryArt(name,fallback){
  const bag='M5 8h14l2 13H3ZM8 10V6a4 4 0 0 1 8 0v4'
  const art={
+  Pulsa:'M7 2H17V22H7ZM11 19H13M10 5H14',
+  Pendidikan:'M2 9 12 4 22 9 12 14ZM6 11V17Q12 21 18 17V11M22 9V16',
+  'Pesan Antar':'M3 15H21M5 15A7 7 0 0 1 19 15M12 8V5M10 5H14M3 19H21',
+  Parkir:'M4 4H20V20H4ZM10 17V8H13A3 3 0 0 1 13 14H10',
+  Laundry:'M5 3H19V21H5ZM5 8H19M8 5.5H9M16 14A4 4 0 1 1 8 14A4 4 0 1 1 16 14',
+  'Perawatan Tubuh':'M8 8H16L18 21H6ZM12 8V3M8 3H17L19 5M10 14H14',
+  Salon:'M4 3 17 16M20 3 7 16M8 18A3 3 0 1 1 2 18A3 3 0 1 1 8 18M22 18A3 3 0 1 1 16 18A3 3 0 1 1 22 18',
+  Skincare:'M6 3H18L16 17H8ZM8 17V21H16V17M10 9H14',
+  Hadiah:'M3 8H21V12H3ZM5 12V21H19V12M12 8V21M12 8C2 8 6-3 12 8C18-3 22 8 12 8',
+  Bioskop:'M3 7 20 3 21 7 4 11ZM4 11H21V21H4ZM8 6 11 9M14 5 17 8',
+  Staycation:'M3 5V20M3 16H21V20M3 10H9V16M9 8H18Q21 8 21 11V16',
+  Game:'M8 6H16Q20 6 21 13L22 18Q20 22 16 16H8Q4 22 2 18L3 13Q4 6 8 6ZM6 11H10M8 9V13M15 12H15.1M18 10H18.1',
+  Anabul:'M4 11 3 3 9 7H15L21 3 20 11Q23 21 12 21T4 11ZM8 12V13M16 12V13M11 16H13',
+  Sedekah:'M12 21 4 13C-3 6 7 0 12 7C17 0 27 6 20 13Z',
+  Investasi:'M3 4V20H21M6 15 11 10 14 13 21 6M16 6H21V11',
+  Olahraga:'M2 10V14M5 6V18M8 8V16M8 12H16M16 8V16M19 6V18M22 10V14',
+  Cicilan:'M2 5H22V19H2ZM2 10H22M6 15H10',
+  Elektronik:'M4 4H20V16H4ZM2 20H22M10 16V20M14 16V20',
+  Keluarga:'M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8M2 20Q2 14 8 14T14 20M16 5Q23 9 16 12M17 15Q22 16 22 20',
+  Bonus:'M12 2 15 9 22 9 17 14 18 21 12 17 6 21 7 14 2 9 9 9Z',
+  Usaha:bag,Lainnya:'M3 4H10V11H3ZM14 4H21V11H14ZM3 15H10V21H3ZM14 15H21V21H14Z',
   Rumah:'M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7',
   Belanja:bag,Fashion:bag,
   Minimarket:'M4 11v10h16V11M2 9l3-6h14l3 6a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2ZM9 21v-6h6v6',
@@ -168,4 +194,49 @@ function categoryArt(name,fallback){
   Langganan:'M2 5h20v13H2ZM8 21h8M10 9v5l5-2.5Z'
  }
  return Object.hasOwn(art,name)?`<svg width="23" height="23" viewBox="0 0 24 24" fill="#fffcf266" stroke="#272635" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.55" aria-hidden="true"><path d="${art[name]}"/></svg>`:fallback
+}
+
+const homeSections={
+ shortcuts:'Scan & split bill',insight:'Catat cepat & Insight',week:'Pola mingguan',
+ plan:'Simulasi belanja',flow:'Arus kas',recent:'Catatan terbaru'
+}
+function homeLayout(saved=db.homeLayout){
+ const remaining=new Set(Object.keys(homeSections)),items=[]
+ if(Array.isArray(saved))for(const entry of saved){
+  if(remaining.delete(entry?.id))items.push({id:entry.id,show:entry.show!==false})
+ }
+ return items.concat([...remaining].map(id=>({id,show:true})))
+}
+function personalizeHome(){
+ let draft=homeLayout()
+ pop('Atur Beranda',`<p>Centang bagian yang ingin kamu lihat. Gunakan panah untuk mengubah urutannya.</p>
+ <div id=homeOrder></div><button id=resetHome class="wide link">Kembali ke urutan awal</button>
+ <button id=saveHome class="wide cta">Simpan Beranda</button>`)
+ const list=$('#homeOrder')
+ function draw(){
+  list.innerHTML=draft.map(({id,show},i)=>`<div data-home="${id}">
+   <label><input type=checkbox ${show?'checked':''}>${homeSections[id]}</label>
+   <button aria-label="Naikkan ${homeSections[id]}" ${i?'':'disabled'}>↑</button>
+   <button aria-label="Turunkan ${homeSections[id]}" ${i===draft.length-1?'disabled':''}>↓</button></div>`).join('')
+  for(const [i,row] of [...list.children].entries()){
+   row.querySelector('input').onchange=e=>draft[i].show=e.target.checked
+   row.querySelectorAll('button').forEach((button,n)=>button.onclick=()=>{
+    const j=i+(n?1:-1)
+    const before=[...list.children].map(el=>el.getBoundingClientRect().top)
+    ;[draft[i],draft[j]]=[draft[j],draft[i]]
+    draw()
+    const buttons=list.children[j].querySelectorAll('button')
+    buttons[buttons[n].disabled?1-n:n].focus({preventScroll:true})
+    if(motionAllowed())for(const k of [i,j]){
+     list.children[k].animate([{transform:'translateY('+(before[k===i?j:i]-before[k])+'px)'},{transform:'none'}],{duration:230,easing})
+    }
+   })
+  }
+ }
+ $('#resetHome').onclick=()=>{draft=homeLayout([]);draw()}
+ $('#saveHome').onclick=()=>{
+  db.homeLayout=draft
+  if(persist()){d.close();render();if(page===0)scrollTo(0,0)}
+ }
+ draw()
 }

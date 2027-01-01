@@ -126,6 +126,7 @@ function render(){
  if(appLock.deferRender())return
  today=iso(new Date()).slice(0,10)
  const oldTab=$('nav .on')?.getBoundingClientRect().left
+ const expanded=new Set([...main.querySelectorAll('.fold[open]')].map(el=>el.id))
  const oldAmount=$('main .big')?.textContent
 
  try{localStorage.sakukitaView=JSON.stringify({space,month,page})}catch{}
@@ -133,21 +134,28 @@ styleApp()
 $('#profileBadge').textContent=Array.from(db.name.trim())[0]?.toLocaleUpperCase('id-ID')||'S'
 $('#period').innerHTML=`<div class="monthSelector"><button aria-label="Bulan sebelumnya" onclick="shift(-1)">‹</button><button onclick="periodPick()">${monthTitle(month)} ${month.slice(0,4)} ▾</button><button aria-label="Bulan berikutnya" onclick="shift(1)">›</button></div>`
 const navigation=[
- [0,'Beranda','M3 10L12 2 21 10V21H15V14H9V21H3Z'],
+ [0,'Beranda','M3 10Q3 9 4 8L11 3Q12 2 13 3L20 8Q21 9 21 10V19Q21 21 19 21H15V14H9V21H5Q3 21 3 19Z'],
  [1,'Catatan','M5 3H19V22L15 19 12 22 9 19 5 22ZM9 8H15M9 12H13'],
  [null,'Tambah','M4 12H20M12 4V20'],
  [null,'Scan struk','M3 7H7L9 4H15L17 7H21V20H3ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13'],
- [4,'Statistik','M5 20V11M12 20V4M19 20V8'],
- [5,'Budgeting','M2 5H22V19H2ZM2 6L12 14 22 6']
+ [4,'Statistik','M3 20V12H7V20ZM10 20V4H14V20ZM17 20V9H21V20Z'],
+ [5,'Budgeting','M5 5H19Q22 5 22 8V17Q22 20 19 20H5Q2 20 2 17V8Q2 5 5 5ZM3 7L12 13 21 7']
 ]
 $('nav').innerHTML=navigation.map(([id,title,path])=>`
- <button aria-label="${title}" class="${id===null?'cta':page===id?'on':''}" onclick="${id===null?(title==='Tambah'?'add()':'scanReceipt()'):'go('+id+')'}">
- <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${id===null?'':title}</button>`).join('')
+ <button aria-label="${title}" ${page===id?'aria-current="page"':''} class="${id===null?'cta':page===id?'on':''}" onclick="${id===null?(title==='Tambah'?'add()':'scanReceipt()'):'go('+id+')'}">
+ <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${id===null?'':title}</button>`).join('')
 let a=rows(),out=sum(a),limit=inherited(db.limits)
-let budget=page===5?budgetPanel(a,limit,out):''
+let budget=page===5&&!salaryTab?budgetPanel(a,limit,out):''
 if(page===0){
  main.innerHTML=homePage(a,out,limit)
- try{$('#studioHome').innerHTML=studio.home()+polish.advice()}catch(error){console.error(error)}
+ const panel=$('#studioHome')
+ if(panel)try{
+  panel.innerHTML=studio.home()
+  panel.insertAdjacentHTML('beforeend',polish.advice())
+ }catch(error){
+  console.error(error)
+  if(!panel.childElementCount)panel.innerHTML='<button class="wide" onclick="location.reload()">Muat ulang Catat cepat</button>'
+ }
  const slot=$('#flowSlot')
  if(slot){
   try{
@@ -165,8 +173,20 @@ if(page===4){
  main.innerHTML=statisticsPage(a)
  try{main.insertAdjacentHTML('beforeend',studio.heat(a))}catch(error){console.error(error)}
 }
-if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+(salaryTab?salaryScreen():`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(today)}</em><div class="big walletTotal">${money(totalOpening()+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
- <button class="wide" onclick="walletHistory()">Rincian saldo</button></div>${pocketPanel()}${loanPanel()}<section><h2>Budget ${label(month)}</h2>${budget}</section>${goalsPanel()}<section><h2 id=calendar>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SMTWRJK'.split('').map((_,i)=>['S','S','R','K','J','S','M'][i]),x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${Array.from({length:Number(dayOf(month,31))},(_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(bills().some(b=>b.day===i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`)
+if(page===5&&!salaryTab){
+ const historyRows=rows('')
+ const dueDays=new Set(bills().map(b=>b.day))
+ const fold=(id,title,summary,html)=>`<details class=fold id="${id}" ${expanded.has(id)?'open':''}><summary><span>${title}<small>${summary}</small></span></summary>${html}</details>`
+ const loans=(db.loans||[]).filter(l=>l.space===space)
+ const goals=(db.goals||[]).filter(g=>g.space===space)
+ main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(today)}</em><div class="big walletTotal">${money(totalOpening()+sum(historyRows,1)-sum(historyRows))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
+ <button class="wide" onclick="walletHistory()">Rincian saldo</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>
+ ${fold('walletFold','Dompet',pockets().length+' dompet · transfer dan saldo awal',pocketPanel())}
+ ${fold('loanFold','Utang & piutang',loans.length?loans.length+' catatan':'Catat pinjaman atau pembayaran',loanPanel())}
+ ${fold('goalFold','Target tabungan',goals.length?goals.length+' target':'Buat target pertama',goalsPanel())}
+ <section><h2 id=calendar>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SSRKJSM',x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${Array.from({length:Number(dayOf(month,31))},(_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(dueDays.has(i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
+}
+if(page===5&&salaryTab)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+salaryScreen()
  if(page===0||page===5&&!salaryTab)main.insertAdjacentHTML('afterbegin','<div id="reminders">'+reminders()+'</div>')
  if(page===4)main.insertAdjacentHTML('beforeend','<button class="wide cta" onclick="exportMenu()">Ekspor tabel Excel / PDF</button>')
  const current=$('nav .on')
@@ -174,7 +194,8 @@ if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"sho
  if(motionAllowed()){
   if(lastPage!==page){
    main.getAnimations().forEach(a=>a.cancel())
-   main.animate([{opacity:.4,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing})
+   const direction=lastPage==null?0:Math.sign(page-lastPage)
+   main.animate([{opacity:.6,transform:'translateX('+direction*14+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})
    if(oldTab!=null){
     const delta=oldTab-current.getBoundingClientRect().left
     current.style.setProperty('--start',delta+'px')
@@ -258,7 +279,7 @@ $('dialog form').onsubmit=e=>{
 }
 function profile(){pop('Profil','<input id=aliasLabel maxlength=24 value="'+esc(db.name)+'" name="sk-aliasLabel" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#aliasLabel').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi',`<button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
+function settings(){pop('Preferensi',`<button class=wide onclick="personalizeHome()">Atur Beranda<small>Pilih dan urutkan bagian</small></button><button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)

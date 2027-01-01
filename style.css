@@ -38,7 +38,7 @@ nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(96%
 nav button{color:#dbcfc2;background:none;border:none;font-size:11px;padding:6px 2px;flex:1;border-radius:30px}
 nav svg{display:block;margin:auto;width:24px;height:27px}
 nav .on{color:var(--blue);background:#272831}
-nav .cta{flex:0 0 52px;height:52px;padding:0;border-radius:50%}nav .cta svg{width:28px;height:28px}dialog{background:var(--bg);color:inherit;width:min(96%,520px);max-height:91dvh;border:1px solid var(--line);border-radius:24px;padding:19px}
+nav .cta{flex:0 0 clamp(44px,13vw,56px);height:52px;padding:0;border-radius:28px 0 0 28px}nav .cta+.cta{border-radius:0 28px 28px 0;box-shadow:inset 1px 0 #152b4933}nav .cta svg{width:28px;height:28px}dialog{background:var(--bg);color:inherit;width:min(96%,520px);max-height:91dvh;border:1px solid var(--line);border-radius:24px;padding:19px}
 dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}
 .entry{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}
 .entry span{flex:1}
@@ -59,3 +59,6 @@ footer button{flex:1}
 .check{display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--ink)}.check input{width:20px;height:20px;margin:0;accent-color:var(--blue)}section{overflow-wrap:anywhere}
 .meter{text-align:left;margin:15px 0;font-size:14px}.meter strong{font-size:13px}.near strong{color:#e89928}.near progress{accent-color:#e89928}.over strong{color:#f66}.over progress{accent-color:#f66}
 #filters .row label{min-width:0}#filters input[type=date]{padding:10px 2px;font-size:13px}#results small{overflow-wrap:anywhere}button:disabled{opacity:.65}
+@media(max-width:365px){nav button{font-size:10px;padding-inline:0}}
+.scanHint{background:var(--card);border-radius:14px;padding:12px;font-size:14px;margin-bottom:14px}
+.scanHint pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}

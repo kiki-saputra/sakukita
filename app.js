@@ -15,11 +15,12 @@ const navigation=[
  [0,'Beranda','M3 10L12 2 21 10V21H15V14H9V21H3Z'],
  [1,'Catatan','M5 3H19V22L15 19 12 22 9 19 5 22ZM9 8H15M9 12H13'],
  [null,'Tambah','M4 12H20M12 4V20'],
+ [null,'Scan struk','M3 7H7L9 4H15L17 7H21V20H3ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13'],
  [4,'Statistik','M5 20V11M12 20V4M19 20V8'],
  [5,'Budgeting','M2 5H22V19H2ZM2 6L12 14 22 6']
 ]
 $('nav').innerHTML=navigation.map(([id,title,path])=>`
- <button aria-label="${title}" class="${id===null?'cta':page===id?'on':''}" onclick="${id===null?'add()':'go('+id+')'}">
+ <button aria-label="${title}" class="${id===null?'cta':page===id?'on':''}" onclick="${id===null?(title==='Tambah'?'add()':'scanReceipt()'):'go('+id+')'}">
  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${id===null?'':title}</button>`).join('')
 let a=rows(),out=sum(a),income=sum(a,1),limit=inherited(db.limits),prev=sum(rows(offset(-1))),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),daily=Array.from({length:days},(_,i)=>sum(a.filter(r=>+r.date.slice(8,10)===i+1))),values=mode===3?Array.from({length:6},(_,i)=>sum(rows(offset(i-5)))):mode===2?Array.from({length:5},(_,i)=>daily.slice(i*7,i*7+7).reduce((x,y)=>x+y,0)):mode?daily:daily.map((_,i)=>daily.slice(0,i+1).reduce((x,y)=>x+y,0))
 let budget=budgetPanel(a,limit,out)
@@ -266,3 +267,82 @@ function searchRows(){
  results.innerHTML='<small>'+first+' – '+last+' · '+found.length+' catatan</small>'+(found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
 }
 render()
+
+function receiptDraft(text){
+ const lines=text.split(/\n/).map(line=>line.trim()).filter(Boolean)
+ const shop=lines.find(line=>/[a-z]{3}/i.test(line))?.slice(0,80)||''
+ let amount=''
+ for(const line of lines){
+  if(!/\b(total|jumlah tagihan|harus dibayar|tagihan)\b/i.test(line)||/sub\s*total|diskon|kembali|hemat|total item/i.test(line))continue
+  const match=line.match(/(\d[\d.,]*)\s*(?:rp|idr)?\s*$/i)
+  if(!match)continue
+  const n=Number(match[1].replace(/[.,]\d{2}$/,'').replace(/[.,]/g,''))
+  if(positive(n)&&n<1e12)amount=n
+ }
+ const m=text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/)
+ const day=m?m[3].padStart(4,'20')+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''
+ const category=[[/indomaret|alfamart|alfamidi|minimarket/i,'Minimarket'],[/spbu|pertamina|bensin/i,'Bensin'],[/resto|warung|kopi|cafe|kantin|bakso/i,'Kafe & Resto'],[/apotek|klinik/i,'Kesehatan'],[/parkir/i,'Parkir']].find(([rule])=>rule.test(text))?.[1]||'Belanja'
+ return {shop,amount,category,date:validDate(day+'T12:00')?day:today}
+}
+function scanReceipt(){
+ pop('Scan struk',`<p>Foto struk dengan posisi lurus dan pencahayaan cukup.</p>
+ <button class="wide cta" id=shoot>Foto langsung</button>
+ <input hidden type=file accept="image/*" capture="environment" id=camera>
+ <button class=wide id=browse>Pilih dari galeri</button>
+ <input hidden type=file accept="image/*" id=gallery>
+ <p role=status id=scanStatus>Foto diproses di perangkat dan tidak disimpan. Periksa hasil sebelum menyimpan.</p>
+ <button class="wide link" onclick="edit()">Isi manual</button>`)
+ const status=$('#scanStatus')
+ const active=()=>d.open&&status.isConnected
+ for(const [button,input] of [['#shoot','#camera'],['#browse','#gallery']]){
+  const field=$(input)
+  $(button).onclick=()=>field.click()
+  field.onchange=async()=>{
+   const file=field.files[0]
+   if(!file)return
+   field.value=''
+   $('#shoot').disabled=$('#browse').disabled=true
+   status.textContent='Menyiapkan foto…'
+   let worker
+   try{
+    const photo=await createImageBitmap(file)
+    const canvas=document.createElement('canvas')
+    const scale=Math.min(2000/Math.max(photo.width,photo.height),2)
+    canvas.width=photo.width*scale
+    canvas.height=photo.height*scale
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='white'
+    ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.drawImage(photo,0,0,canvas.width,canvas.height)
+    photo.close()
+    if(!active())return
+    const base=new URL('./ocr/',location.href).href
+    status.textContent='Menyiapkan pembaca struk…'
+    worker=await Tesseract.createWorker('ind',1,{
+     workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
+     workerBlobURL:false,langPath:base,gzip:false,cacheMethod:'none',
+     errorHandler:()=>{},logger:m=>{
+      if(m.status==='recognizing text')status.textContent='Membaca struk '+Math.round(m.progress*100)+'%'
+     }
+    })
+    if(!active())return
+    await worker.setParameters({tessedit_pageseg_mode:'6'})
+    const {data:{text}}=await worker.recognize(canvas)
+    if(!active())return
+    if(!text.trim())throw Error()
+    const draft=receiptDraft(text)
+    edit()
+    $('#amt').value=draft.amount
+    $('#note').value=draft.shop
+    $('#when').value=draft.date+iso(new Date()).slice(10,16)
+    choose(cats.indexOf(draft.category))
+    $('dialog form').insertAdjacentHTML('afterbegin',`<div class=scanHint>${draft.amount?'Periksa nominal, toko, kategori dan tanggal.':'Total belum terbaca. Isi nominal dan periksa tanggal.'} Bila tanggal tidak terbaca, dipakai hari ini.<details><summary>Lihat teks struk</summary><pre>${esc(text)}</pre></details></div>`)
+   }catch{
+    if(active())status.textContent='Struk belum terbaca. Coba foto lebih jelas atau isi manual.'
+   }finally{
+    if(worker)worker.terminate()
+    if(active())$('#shoot').disabled=$('#browse').disabled=false
+   }
+  }
+ }
+}

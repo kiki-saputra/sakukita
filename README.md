@@ -16,7 +16,7 @@ Jalankan `python -m http.server 8000` dari folder ini, kemudian buka http://loca
 
 Catatan, anggaran, tagihan dan saldo tersimpan di localStorage browser pada origin yang digunakan. Ruang keluarga hanya memisahkan data lokal. Data tidak otomatis berpindah ke perangkat atau domain baru. Unduh backup JSON dari Atur sebelum menghapus data browser. Situs lain dalam origin GitHub Pages yang sama dapat membaca penyimpanan ini. Gunakan origin khusus untuk data sensitif.
 
-Split bill membagi rata. Pemindaian struk dan sinkronisasi akun belum tersedia.
+Split bill membagi rata. Sinkronisasi akun belum tersedia.
 
 ## Penggunaan
 
@@ -26,3 +26,6 @@ Split bill membagi rata. Pemindaian struk dan sinkronisasi akun belum tersedia.
 - Batas bulanan dan kategori berlanjut sampai diganti. Nol menghentikan batas. Progres tabungan diperbarui manual.
 - Di Catatan, isi kedua tanggal untuk memilih rentang lintas bulan. Reset kembali ke bulan pilihan.
 - Akses pertama memerlukan koneksi.
+
+## Scan struk
+Ketuk kamera di kanan +. Pilih foto, cek total, tanggal dan kategori, lalu simpan. OCR bekerja lokal setelah cache awal selesai. Mesin Tesseract.js 6.0.1, tesseract.js-core 6.0.0 dan model bahasa Indonesia @tesseract.js-data/ind 1.0.0 (best_int) disertakan dalam ocr/ dengan lisensi Apache 2.0.

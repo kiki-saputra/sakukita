@@ -3,13 +3,22 @@ const studio=(()=>{
  const calendar=s=>new Date(s+'T12:00')
  const stamp=d=>iso(d).slice(0,10)
  const current=()=>today.slice(0,7)
+ const fixedExpense=/\b(?:sewa|kontrakan|kos|kost|kosan|cicilan|angsuran|kpr|tagihan|langganan|premi|iuran|investasi|sekali bayar)\b/i
+ function dailyExpense(r){
+  return r.kind===0&&!r.payment&&!r.repeat&&!r.virtual&&!r.occurrence&&
+   !fixedExpense.test(r.cat)&&!fixedExpense.test(r.note)
+ }
+ function forecastLabel(value){
+  return value===null?'Data belum cukup':money(value)
+ }
  function metrics(){
-  const data=rows().filter(r=>r.date.slice(0,10)<=today)
+  const entries=rows()
+  const data=entries.filter(r=>r.date.slice(0,10)<=today)
   const income=sum(data,1),spent=sum(data),cap=inherited(db.limits)
   const balance=[...walletBalances().values()].reduce((n,x)=>n+x,0)
   const unpaid=bills().filter(b=>!b.paid).reduce((n,b)=>n+b.amount,0)
   const day=+today.slice(-2),left=Number(dayOf(month,31))-day
-  const future=sum(rows().filter(r=>r.date.slice(0,10)>today))
+  const future=sum(entries.filter(r=>r.date.slice(0,10)>today))
   const reserve=unpaid+future
   const payday=Number(db.payday)||1
   const now=calendar(today),next=calendar(current()+'-'+dayOf(current(),payday))
@@ -19,14 +28,19 @@ const studio=(()=>{
   }
   const days=Math.max(1,Math.round((next-now)/86400000))
   const safe=Math.max(0,Math.floor((Math.min(balance,cap?cap-spent:Infinity)-reserve)/days))
-  const forecast=Math.round(balance-Math.max(reserve,spent/day*left))
+  // Past payments are already reflected in balance. Reserve future costs once.
+  const daily=data.filter(dailyExpense)
+  const observed=new Set(daily.map(r=>r.date.slice(0,10))).size
+  const forecast=month===current()&&observed>=7
+   ?Math.round(balance-reserve-sum(daily)/day*left)
+   :null
   const score=income?Math.round(100*Math.max(0,Math.min(1,(income-spent)/(.2*income)))):null
   const dates=new Set((db.goals||[]).filter(g=>g.space===space).flatMap(g=>g.deposits||[]))
   let streak=0
   const cursor=calendar(today)
   if(!dates.has(today))cursor.setDate(cursor.getDate()-1)
   while(dates.has(stamp(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
-  return {income,spent,balance,cap,reserve,score,safe,forecast,streak,payday,days,next:stamp(next)}
+  return {income,spent,balance,cap,reserve,score,safe,forecast,observed,streak,payday,days,next:stamp(next)}
  }
  function home(){
   if(db.hide)return '<button class="wide quick" onclick="studio.input()">✦ Catat cepat</button>'
@@ -37,7 +51,7 @@ const studio=(()=>{
   <div class=row><em>${live?'Aman jajan hari ini':'Arus bersih'}</em><button class=link onclick="studio.story(0)">Wrapped ›</button></div>
   <button class=pulseValue onclick="studio.summary()">${money(live?m.safe:m.income-m.spent)} <span>›</span></button>
   <small>${live?'Estimasi per hari hingga '+dateLabel(m.next):label(month)+' · berdasarkan catatan hingga hari ini'}</small>
-  <div class=twins><div><small>${live?'Saldo sekarang':'Pemasukan'}</small><b>${money(live?m.balance:m.income)}</b></div><div><small>${live?'Prediksi akhir bulan':'Pengeluaran'}</small><b>${money(live?m.forecast:m.spent)}</b></div></div>
+  <div class=twins><div><small>${live?'Saldo sekarang':'Pemasukan'}</small><b>${money(live?m.balance:m.income)}</b></div><div><small>${live?'Prediksi akhir bulan':'Pengeluaran'}</small><b>${live?forecastLabel(m.forecast):money(m.spent)}</b></div></div>
   <button class="wide insight" onclick="studio.summary()">✦　Saku Insight　·　${m.score==null?'Lihat rincian':'Skor '+m.score+'/100'}　›</button>
   </section>`
  }
@@ -49,7 +63,8 @@ const studio=(()=>{
   ${live?`<h3>Jatah harian · ${money(m.safe)}</h3>
   <small>Saldo atau sisa budget yang lebih kecil, dikurangi tagihan belum lunas dan pengeluaran terjadwal bulan ini (${money(m.reserve)}), dibagi ${m.days} hari. Sisihkan juga tagihan bulan depan bila perlu.</small>
   <label>Tanggal gajian<select id=payday>${Array.from({length:31},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
-  <p>Prediksi ${money(m.forecast)} berdasarkan rata-rata pengeluaran harian hingga hari ini atau kewajiban tersisa, mana yang lebih besar. Belum termasuk pemasukan mendatang.</p>`:''}
+  <h3>Prediksi akhir bulan · ${forecastLabel(m.forecast)}</h3>
+  <p>${m.forecast===null?'Belanja harian tercatat pada '+m.observed+' dari minimal 7 hari berbeda bulan ini.':'Saldo dikurangi tagihan belum lunas, pengeluaran terjadwal, dan perkiraan belanja untuk sisa bulan. Rata-rata dihitung per hari kalender sejak awal bulan, tanpa sewa, cicilan, tagihan, atau transaksi berulang. Pemasukan mendatang belum dihitung.'}</p>`:''}
   <h3>${m.streak>=30?'🏆':m.streak>=7?'🌟':'🌱'} ${m.streak} hari menabung</h3>
   <small>Naikkan progres target tabungan tiap hari. Lencana berikutnya di ${m.streak<7?7:m.streak<30?30:(Math.floor(m.streak/30)+1)*30} hari.</small>
   <p id=advice></p><small>Hanya total pemasukan, pengeluaran dan budget periode ini yang dikirim ke Gemini melalui Supabase saat kamu setuju.</small>

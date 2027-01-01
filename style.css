@@ -95,7 +95,7 @@ footer button{flex:1}
 @keyframes fillMeter{from{transform:scaleX(0)}}
 @keyframes checkIn{from{opacity:0;transform:scale(.5) rotate(-20deg)}}
 @keyframes scanLine{from{background-position:left}to{background-position:right}}
-.cloudStatus{display:block;width:100%;font-size:13px;color:var(--blue);padding:8px}dialog small{overflow-wrap:anywhere}
+.cloudStatus{display:block;width:100%;font-size:13px;color:var(--blue);margin-top:3px}dialog small{overflow-wrap:anywhere}
 .swatches{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .swatches label{text-align:center;font-size:12px;cursor:pointer}
 .swatches input{display:block;appearance:none;border-radius:50%;width:36px;height:36px;margin:6px auto}

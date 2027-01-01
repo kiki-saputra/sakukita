@@ -12,7 +12,7 @@ const cloud = (() => {
  const unchanged=()=>localStorage.getItem(activeKey)===active
  function report(message){
   status=message
-  for(const el of document.querySelectorAll('[data-cloud-status]'))el.textContent=message
+  for(const el of document.querySelectorAll('[data-cloud-status],.cloudStatus'))el.textContent=message
  }
  function write(raw){
   if(!unchanged())throw Error('account changed')
@@ -26,18 +26,9 @@ const cloud = (() => {
   clearTimeout(timer)
   timer=setTimeout(()=>sync(),900)
  }
- function accountNotice(){
-  if(!account)return
-  const button=document.createElement('button')
-  button.className='cloudStatus'
-  button.setAttribute('data-cloud-status','')
-  button.onclick=menu
-  document.querySelector('header').after(button)
-  report('Salinan lokal akun · menunggu koneksi')
- }
  const redirect=()=>new URL('./',location.href).href
  async function init(){
-  accountNotice()
+  if(account)report('Salinan lokal akun · menunggu koneksi')
   if(!config)return
   try{
    client=window.supabase.createClient(config.url,config.key,{auth:{
@@ -214,5 +205,5 @@ const cloud = (() => {
   else if(e.key===key)refresh()
  })
  addEventListener('DOMContentLoaded',()=>{init();d.addEventListener('close',()=>{if(account){refresh();queue()}})})
- return {archive,data,write,menu,connect,login,sync,resolve,leave,reset}
+ return {status:()=>account?status:"Mode lokal",archive,data,write,menu,connect,login,sync,resolve,leave,reset}
 })()

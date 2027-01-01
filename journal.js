@@ -1,7 +1,3 @@
-function cashTrend(values){
- return `<section><h2>Arus kas</h2><small>Pengeluaran · ${['akumulasi per hari','per hari','per 7 hari','6 bulan terakhir'][mode]}</small><br>${tabs(['Bulan ini','Harian','Mingguan','Bulanan'],mode,'trend')}${values.some(Boolean)?'<div class=bars>'+values.map(v=>'<div title="'+money(v)+'" style="height:'+100*v/Math.max(...values)+'%"></div>').join('')+'</div><small>Puncak '+money(Math.max(...values))+'</small>':'<p class=center>Belum ada data buat tren.</p>'}</section>`
-}
-
 const weekNames=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu']
 const weekIndex=date=>(new Date(date.slice(0,10)+'T12:00').getDay()+6)%7
 function shortRupiah(value){
@@ -10,7 +6,7 @@ function shortRupiah(value){
  const amount=value/1000**unit
  return amount.toLocaleString('id-ID',{maximumFractionDigits:amount<10?1:0})+units[unit]
 }
-function homePage(a,out,limit,values){
+function homePage(a,out,limit){
  const last=offset(-1),prev=sum(rows(last))
  const delta=prev?reportPercent(Math.abs(out-prev)*100/prev):''
  const change=!prev?'Lihat rapor':prev===out?'Tetap':(out>prev?'▲ Naik ':'▼ Turun ')+delta
@@ -44,7 +40,7 @@ function homePage(a,out,limit,values){
  </div>
  ${db.hide?'':weekChart(a)}
  <button class="entry wide simulateLink" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>
- ${db.hide?'':cashTrend(values)}
+ ${db.hide?'':cashTrend()}
  <div class=recentHeading><em>${current?'Hari ini':'Catatan terbaru'}</em><button class=link onclick="go(1)">Lihat semua ›</button></div>
  ${db.hide?'':recent.length?journalDays(recent,false,true):list([])}`
 }

@@ -4,7 +4,7 @@ const dateLabel=date=>new Date(date+'T12:00').toLocaleDateString('id-ID',{day:'n
 let today=iso(new Date()).slice(0,10)
 const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Teman"}'
 const space=0 // Personal only. Keep legacy records separate in storage.
-let db=JSON.parse(cloud.data()||initialData),month=today.slice(0,7),page=0,mode=0,filter=0,kind=0,cat=0,term=''
+let db=JSON.parse(cloud.data()||initialData),month=today.slice(0,7),page=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
 const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;initRupiah(d);if(!d.open)d.showModal();d.scrollTop=0}
 function go(i){salaryTab=0;filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
@@ -69,9 +69,12 @@ const navigation=[
 $('nav').innerHTML=navigation.map(([id,title,path])=>`
  <button aria-label="${title}" class="${id===null?'cta':page===id?'on':''}" onclick="${id===null?(title==='Tambah'?'add()':'scanReceipt()'):'go('+id+')'}">
  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${id===null?'':title}</button>`).join('')
-let a=rows(),out=sum(a),limit=inherited(db.limits),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),daily=Array.from({length:days},(_,i)=>sum(a.filter(r=>+r.date.slice(8,10)===i+1))),values=mode===3?Array.from({length:6},(_,i)=>sum(rows(offset(i-5)))):mode===2?Array.from({length:5},(_,i)=>daily.slice(i*7,i*7+7).reduce((x,y)=>x+y,0)):mode?daily:daily.map((_,i)=>daily.slice(0,i+1).reduce((x,y)=>x+y,0))
+let a=rows(),out=sum(a),limit=inherited(db.limits)
 let budget=page===5?budgetPanel(a,limit,out):''
-if(page===0)main.innerHTML=homePage(a,out,limit,values)
+if(page===0){
+ main.innerHTML=homePage(a,out,limit)
+ if(!db.hide)mountFlow()
+}
 if(page===1)notesPage()
 if(page===4)main.innerHTML=statisticsPage(a)
 if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+(salaryTab?salaryScreen():`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(today)}</em><div class="big walletTotal">${money(totalOpening()+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
@@ -95,7 +98,7 @@ if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"sho
  }
  lastPage=page
 }
-function trend(i){mode=i;render()}
+
 function stats(i){filter=i;render()}
 function breakdown(k){let m=new Map;for(let r of rows())if(r.kind===k)m.set(r.cat,(m.get(r.cat)||0)+r.amount);return '<section><h2>Rincian '+(k?'pemasukan':'pengeluaran')+'</h2>'+([...m].sort((a,b)=>b[1]-a[1]).map(([c,n])=>esc(c)+' · '+money(n)+'<progress max="'+sum(rows(),k)+'" value="'+n+'"></progress>').join('')||'Belum ada data.')+'</section>'}
 function distribution(){pop('Habisnya ke mana?',breakdown(0))}
@@ -348,7 +351,7 @@ function walletHistory(){
 }
 let filters={}
 function allMonths(){
- filters={query:filters.query,categoryFilter:filters.categoryFilter,grid:filters.grid,all:true}
+ filters={flowKind:filters.flowKind,query:filters.query,categoryFilter:filters.categoryFilter,grid:filters.grid,all:true}
  notesPage()
 }
 
@@ -359,6 +362,7 @@ function notesPage(expanded=false){
  <div class="row tabs periodScope">
  <button class="${filters.all?'':'active'}" onclick="go(1)">${label(month)}</button>
  <button id=allMonths class="${filters.all?'active':''}" onclick="allMonths()">Semua bulan</button></div>
+ <label>Jenis<select id=flowKind><option value="">Semua</option><option value="0">Pengeluaran</option><option value="1">Pemasukan</option></select></label>
  <label>Kategori<select id=categoryFilter><option value="">Semua kategori</option>${[...categories].map(c=>'<option>'+esc(c)+'</option>').join('')}</select></label>
  <div class=row><label>Dari<input id=from type=date min="1000-01-01" max="9999-12-31"></label><label>Sampai<input id=until type=date min="1000-01-01" max="9999-12-31"></label></div>
  <button class=link onclick="go(1)">Reset filter</button><button class=cta onclick="togglePanel()">Selesai</button></section></div>
@@ -389,8 +393,8 @@ function togglePanel(){
 }
 function searchRows(){
  bulk.reset()
- const {query='',categoryFilter='',from='',until=''}=filters
- const count=Number(!!categoryFilter)+Number(!!(from||until))
+ const {flowKind='',query='',categoryFilter='',from='',until=''}=filters
+ const count=Number(!!flowKind)+Number(!!categoryFilter)+Number(!!(from||until))
  $('#filterCount').textContent=count?' '+count:''
  $('#toggleFilters').classList.toggle('active',count>0)
  let first=from||month+'-01',last=until||month+'-'+dayOf(month,31)
@@ -403,7 +407,7 @@ function searchRows(){
  }
  const term=query.trim().toLowerCase()
  const nominal=/^(?:rp\s*)?[\d.,\s]+$/.test(term)?Number(term.replace(/\D/g,'')):null
- const matches=r=>(!categoryFilter||r.cat===categoryFilter)&&
+ const matches=r=>(!flowKind||r.kind===Number(flowKind))&&(!categoryFilter||r.cat===categoryFilter)&&
   (r.amount===nominal||(r.note+' '+r.cat).toLowerCase().includes(term))
  const history=()=>rows('').concat(db.rows.filter(r=>r.space===space&&r.date.slice(0,10)>today))
  const found=filters.all?history().filter(matches):[]
@@ -418,7 +422,7 @@ function searchRows(){
  if(!filters.grid)bulk.bind(found)
  const other=filters.all?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
  const scope=filters.all?'Semua bulan':first+' – '+last
- const scopeInfo=filters.all||count||term?`<small class=scopeInfo>${scope} · ${found.length} catatan</small>`:''
+ const scopeInfo=filters.all||count||term?`<small class=scopeInfo>${flowKind?(flowKind==='0'?'Pengeluaran':'Pemasukan')+' · ':''}${scope} · ${found.length} catatan</small>`:''
  const outside=other?`<button class="link otherMonths" onclick="allMonths()">${other} catatan di luar periode · Lihat semua →</button>`:''
  results.innerHTML=scopeInfo+(!found.length||count||term?outside:'')+
   (found.length?journalDays(found,filters.grid):'<p>Tidak ada catatan yang cocok.</p>')+

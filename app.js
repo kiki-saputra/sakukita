@@ -417,19 +417,6 @@ try{
 }catch{}
 appLock.start()
 
-function receiptDraft(text){
- const lines=text.split(/\n/).map(line=>line.trim()).filter(Boolean)
- const shop=lines.find(line=>/[a-z]{3}/i.test(line))?.slice(0,80)||''
- const direct=receiptTotal(lines)
- const amount=direct||cashDifference(lines)
- const m=text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/)
- const y=text.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/)
- const word=text.toLowerCase().match(/\b(\d{1,2})[ -](jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*[ -](\d{4}|\d{2})\b/)
- const parts=y?[y[1],y[2],y[3]]:m?[m[3],m[2],m[1]]:word?[word[3],String('jan feb mar apr mei jun jul agu sep okt nov des'.split(' ').indexOf(word[2])+1),word[1]]:null
- const day=parts?parts[0].padStart(4,'20')+'-'+parts[1].padStart(2,'0')+'-'+parts[2].padStart(2,'0'):''
- const category=[[/indomaret|alfamart|alfamidi|minimarket/i,'Minimarket'],[/spbu|pertamina|bensin/i,'Bensin'],[/resto|warung|kopi|cafe|kantin|bakso/i,'Kafe & Resto'],[/apotek|klinik/i,'Kesehatan'],[/parkir/i,'Parkir']].find(([rule])=>rule.test(text))?.[1]||'Belanja'
- return {shop,amount,derived:!direct&&!!amount,category,date:validDate(day+'T12:00')?day:today}
-}
 function scanProblem(error){
  const messages={
   KEY_INVALID:'Kunci Gemini tidak valid atau kedaluwarsa. Perbarui GEMINI_API_KEY.',
@@ -471,159 +458,92 @@ function geminiDraft(data){
 }
 function scanReceipt(){
  const online=cloud.canScan()
- pop('Scan struk',`<p>Foto struk dengan posisi lurus dan pencahayaan cukup.</p>
- ${online?'<label>Metode scan<select id=reader><option value=ai>Gemini</option><option value=local>OCR lokal</option><option value=compare>Uji Google vs OpenRouter</option></select></label>':''}
- <p id=privacy></p>
+ pop('Scan struk',`<div class=smart>
+ <small>SMART SCAN · GOOGLE GEMINI</small>
+ ${online?`<p>Pastikan seluruh struk terlihat dan tutupi informasi pribadi. Foto dikirim lewat Supabase ke Google Gemini.</p>
  <button class="wide cta" id=shoot>Foto langsung</button>
  <input hidden type=file accept="image/*" capture="environment" id=camera>
  <button class=wide id=browse>Pilih dari galeri</button>
- <input hidden type=file accept="image/*" id=gallery>
- <p role=status id=scanStatus>Periksa hasil sebelum menyimpan.</p>
- <button class="wide link" onclick="edit()">Isi manual</button>`)
- const reader=$('#reader')
- const explain=()=>$('#privacy').textContent=reader?.value==='compare'
-  ?'Uji opsional. Perlu fungsi compare-receipt dan kunci OpenRouter di Supabase. Dua permintaan bisa dikenai biaya.'
-  :reader?.value==='ai'
-  ?'Foto yang kamu pilih akan dikirim melalui Supabase ke Google Gemini. Tutupi informasi sensitif dulu. Jika gagal, OCR lokal akan dicoba.'
-  :'Foto diproses di perangkat.'+(online?'':' Gemini memerlukan internet dan login cloud.')
- if(reader)reader.onchange=explain
- explain()
+ <input hidden type=file accept="image/*" id=gallery>`:
+ navigator.onLine?'<p>Masuk ke akun cloud untuk menggunakan Gemini.</p><button class="wide cta" onclick="cloud.menu()">Buka Cloud</button>':
+ '<p>Scan Gemini perlu internet. Kamu tetap bisa mencatat secara manual.</p><button class=wide onclick="scanReceipt()">Cek koneksi lagi</button>'}
+ <button class="wide link" onclick="edit()">Isi manual</button></div>`)
+ if(!online)return
+ const key=cloud.scanKey()
  for(const [button,input] of [['#shoot','#camera'],['#browse','#gallery']]){
   const field=$(input)
   $(button).onclick=()=>field.click()
-  field.onchange=async()=>{
+  field.onchange=()=>{
    const file=field.files[0]
    if(!file)return
    field.value=''
-   const key=cloud.scanKey()
-   if(reader?.value==='compare')return compareConsent(file,key)
-   const useAI=reader?.value==='ai'&&navigator.onLine&&!!key
-   if(useAI&&!scanConsent(key))askScan(key,ai=>readPhoto(file,ai,key))
-   else readPhoto(file,useAI,key)
+   if(!key||key!==cloud.scanKey()||!cloud.canScan())return scanReceipt()
+   const proceed=()=>readPhoto(file,key)
+   if(scanConsent(key))proceed()
+   else askScan(key,proceed)
   }
- }
-}
-async function localReceipt(canvas,signal,progress){
- const base=new URL('./ocr/',location.href).href
- const worker=await Tesseract.createWorker('ind',1,{
-  workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
-  workerBlobURL:false,langPath:base,gzip:false,cacheMethod:'none',
-  errorHandler:()=>{},logger:m=>{
-   if(m.status==='recognizing text')progress(Math.round(m.progress*100))
-  }
- })
- if(signal.aborted){worker.terminate();return}
- const stop=()=>worker.terminate()
- signal.addEventListener('abort',stop,{once:true})
- try{
-  await worker.setParameters({tessedit_pageseg_mode:'6'})
-  let text=(await worker.recognize(canvas)).data.text
-  if(!signal.aborted&&!receiptDraft(text).amount){
-   contrastReceipt(canvas)
-   await worker.setParameters({tessedit_pageseg_mode:'11'})
-   const retry=(await worker.recognize(canvas)).data.text
-   if(!text.trim()||receiptDraft(retry).amount)text=retry
-  }
-  return {draft:receiptDraft(text),text}
- }finally{
-  signal.removeEventListener('abort',stop)
-  if(!signal.aborted)stop()
  }
 }
 
-async function readPhoto(file,useAI,key){
+async function prepareReceipt(file){
+ const photo=await createImageBitmap(file)
+ const canvas=document.createElement('canvas')
+ const longest=Math.max(photo.width,photo.height)
+ const ratio=longest/Math.min(photo.width,photo.height)
+ // Keep extra vertical resolution for long receipts. Never upscale small photos.
+ const scale=Math.min(1,(ratio>2?2048:1536)/longest)
+ canvas.width=Math.round(photo.width*scale)
+ canvas.height=Math.round(photo.height*scale)
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='white'
+ ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.drawImage(photo,0,0,canvas.width,canvas.height)
+ photo.close()
+ const encode=quality=>new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality))
+ let image=await encode(scale===1?0.89:0.83)
+ if(image?.size>900000)image=await encode(0.72)
+ if(!image||image.size>4000000)throw Error('IMAGE')
+ return image
+}
+
+async function readPhoto(file,key,prepared){
  const status=scanProgress()
  const controller=new AbortController()
- const {signal}=controller
- const active=()=>!signal.aborted&&d.open&&status.isConnected
- const online=useAI&&navigator.onLine&&key===cloud.scanKey()
- let local,localTimer,deadline,problem='',start=Date.now()
- const watch=setInterval(()=>{
-  if(!active())return finish()
-  const seconds=Math.floor((Date.now()-start)/1000)
-  if(online&&!problem)status.textContent='Menunggu Gemini · '+seconds+' detik'
- },1000)
- function finish(){
-  clearInterval(watch)
+ const active=()=>d.open&&status.isConnected
+ const start=Date.now()
+ let image=prepared
+ const timer=setInterval(()=>{
+  if(!active())return stop()
+  if(image)status.textContent='Menunggu Gemini · '+Math.floor((Date.now()-start)/1000)+' detik'
+ },500)
+ function stop(){
+  clearInterval(timer)
   clearTimeout(deadline)
-  clearTimeout(localTimer)
   controller.abort()
  }
- function retry(){
-  if(key!==cloud.scanKey()||!cloud.canScan())return alert('Periksa koneksi dan akun cloud.')
-  if(confirm('Kirim ulang foto ke Gemini? Perubahan di formulir ini akan hilang.'))readPhoto(file,true,key)
- }
- function showLocal(result){
+ function failed(error){
   if(!active())return
-  finish()
-  const {draft,text}=result||{draft:receiptDraft(''),text:''}
-  reviewScan(draft,(problem?problem+' ':'')+(text?'Hasil OCR lokal':'Foto belum terbaca.'),text,online?retry:null)
+  pop('Scan belum berhasil',`<div class=smart><p role=alert>${esc(scanProblem(error))}</p>
+   ${image?'<button class="wide cta" id=retryAI>Kirim ulang ke Gemini</button>':''}
+   <button class=wide onclick="scanReceipt()">Pilih foto lain</button>
+   <button class="wide link" onclick="edit()">Isi manual</button></div>`)
+  const button=$('#retryAI')
+  if(button){
+   button.onclick=()=>key===cloud.scanKey()&&cloud.canScan()?readPhoto(null,key,image):scanReceipt()
+   d.addEventListener('close',()=>{button.onclick=null},{once:true})
+  }
  }
- deadline=setTimeout(()=>{
-  if(!active())return
-  problem=problem||'Waktu tunggu scan habis.'
-  showLocal(ready)
- },online?42000:20000)
- let ready
+ const deadline=setTimeout(()=>{stop();failed(Error('TIMEOUT'))},40000)
  try{
-  const canvas=await receiptCanvas(file)
-  if(!active())return
-  function startLocal(){
-   if(local||!active())return local
-   local=localReceipt(canvas,signal,p=>{
-    if(active()&&(!online||problem))status.textContent='Membaca di perangkat · '+p+'%'
-   }).catch(()=>null).then(result=>{
-    ready=result
-    if(active()&&online&&!problem&&result?.text){
-     const button=document.createElement('button')
-     button.className='wide cta'
-     button.id='earlyLocal'
-     button.textContent=result.draft.amount?'Pakai OCR lokal · '+money(result.draft.amount):'Pakai OCR lokal dan isi total'
-     button.onclick=()=>showLocal(result)
-     status.after(button)
-    }
-    return result
-   })
-   return local
-  }
-  if(online){
-   status.textContent='Gemini sedang membaca struk…'
-   try{
-    // Encode before OCR can change the contrast of the canvas.
-    const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84))
-    if(!active())return
-    if(!image)throw Error('IMAGE')
-    if(key!==cloud.scanKey())throw Error('LOGIN')
-    localTimer=setTimeout(startLocal,3000)
-    const draft=geminiDraft(await cloud.scan(image,signal))
-    if(!active())return
-    finish()
-    return reviewScan(draft,'Gemini',draft.lines)
-   }catch(error){
-    if(!active())return
-    problem=scanProblem(error)
-   }
-  }
-  status.textContent='Membaca di perangkat…'
-  showLocal(await startLocal())
- }catch{
-  if(active()){
-   problem='Foto tidak bisa diproses.'
-   showLocal(ready)
-  }
- }
-}
-
-async function receiptCanvas(file){
-  const photo=await createImageBitmap(file)
-  const canvas=document.createElement('canvas')
-  const scale=Math.min(2000/Math.max(photo.width,photo.height),2)
-  canvas.width=photo.width*scale
-  canvas.height=photo.height*scale
-  const ctx=canvas.getContext('2d')
-  ctx.fillStyle='white'
-  ctx.fillRect(0,0,canvas.width,canvas.height)
-  ctx.drawImage(photo,0,0,canvas.width,canvas.height)
-  photo.close()
-  return canvas
+  if(!image)image=await prepareReceipt(file)
+  if(!active()||controller.signal.aborted)return
+  if(key!==cloud.scanKey()||!cloud.canScan())return scanReceipt()
+  status.textContent='Gemini sedang membaca struk…'
+  const draft=geminiDraft(await cloud.scan(image,controller.signal))
+  if(!active()||controller.signal.aborted)return
+  if(key!==cloud.scanKey())return scanReceipt()
+  reviewScan(draft,'Gemini',draft.lines)
+ }catch(error){
+  failed(image?error:Error('IMAGE'))
+ }finally{stop()}
 }

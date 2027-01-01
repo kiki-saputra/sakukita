@@ -206,41 +206,6 @@ function dueList(){
   month=el.dataset.due.slice(0,7);d.close();go(5);$('#calendar').scrollIntoView({block:'center'})
  }
 }
-function receiptTotal(lines){
- let best=0,amount=''
- for(let i=0;i<lines.length;i++){
-  const line=lines[i].toLowerCase().replace(/t[0o]ta[l1i]/g,'total')
-  if(/sub\s*total|diskon|pajak|kembali|hemat|total\s*(item|qty|barang)|saldo|ppn|poin|cashback/.test(line))continue
-  const score=/grand\s*total|total\s*(akhir|bayar|belanja|tagihan)|harus dibayar|jumlah tagihan|total due|amount due/.test(line)?4:
-   /\btotal\b/.test(line)?3:/^jumlah\s*[:\d]|^jumlah bayar/.test(line)?2:0
-  if(!score||score<best)continue
-  const candidate=/\d/.test(line)?line:(lines[i+1]||'').toLowerCase()
-  const m=candidate.match(/([0-9][0-9o.,]*(?: +[0-9o]{3})*)\s*(?:,-|rp|idr)?\s*$/)
-  if(!m)continue
-  const digits=m[1].replace(/o/g,'0').replace(/ /g,'').replace(/[.,]\d{2}$/,'')
-  if(!/^\d+([.,]\d{3})*$/.test(digits))continue
-  const n=Number(digits.replace(/[.,]/g,''))
-  if(positive(n)&&n<1e12){amount=n;best=score}
- }
- return amount
-}
-function contrastReceipt(canvas){
- const ctx=canvas.getContext('2d')
- const img=ctx.getImageData(0,0,canvas.width,canvas.height)
- const px=img.data,hist=new Uint32Array(256)
- for(let i=0;i<px.length;i+=4){
-  px[i]=Math.round((px[i]*3+px[i+1]*6+px[i+2])/10)
-  hist[px[i]]++
- }
- let low=0,high=255,n=0
- while(low<254&&(n+=hist[low])<px.length*.005)low++
- n=0
- while(high>0&&(n+=hist[high])<px.length*.01)high--
- if(high<=low)return
- for(let i=0;i<px.length;i+=4)px[i+2]=px[i+1]=px[i]=(px[i]-low)*255/(high-low)
- ctx.putImageData(img,0,0)
-}
-
 function refreshReminders(){
  const panel=$('#reminders')
  if(panel)panel.innerHTML=reminders()
@@ -266,17 +231,3 @@ async function notifications(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshReminders()})
 addEventListener('load',refreshReminders)
 setInterval(()=>{if(!document.hidden)refreshReminders()},60000)
-
-// Accept only a single, explicit cash/change pair without mixed payment.
-function cashDifference(lines){
- if(lines.some(s=>/qris|debit|kredit|voucher|transfer|e-wallet/i.test(s)))return ''
- const values=pattern=>lines.filter(s=>pattern.test(s)).map(s=>{
-  const value=s.replace(pattern,'').replace(/^\s*[:=]?\s*(?:rp\.?\s*)?/i,'')
-  if(!/^(?:\d+|\d{1,3}(?:[., ]\d{3})+)(?:[.,]00)?(?:,-)?$/.test(value))return NaN
-  return Number(value.replace(/[.,]00$/,'').replace(/\D/g,''))
- })
- const cash=values(/^(?:bayar\s+)?(?:tunai|cash)\b/i)
- const change=values(/^(?:kembali(?:an)?|change)\b/i)
- if(cash.length===1&&change.length===1&&cash[0]<=maxRupiah&&cash[0]>change[0])return cash[0]-change[0]
- return ''
-}

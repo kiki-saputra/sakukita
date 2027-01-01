@@ -212,9 +212,9 @@ const cloud = (() => {
  function canScan(){
   return !!user&&unchanged()&&(!account||user.id===account)&&navigator.onLine
  }
- async function scan(image,signal,compare=false){
+ async function scan(image,signal){
   if(!canScan())throw Error()
-  const {data,error}=await client.functions.invoke(compare?'compare-receipt':'scan-receipt',{
+  const {data,error}=await client.functions.invoke('scan-receipt',{
    body:image,headers:{'Content-Type':'image/jpeg'},signal
   })
   if(error){

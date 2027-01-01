@@ -1,11 +1,15 @@
-const cacheName = 'sakukita-shell-v35'
-const assets = ['./smart.js','./lock.js','./templates.js','./rupiah.js','./journal.js','./vendor/caveat/semibold.ttf','./rapor.js','./vendor/dmserif/regular.ttf','./vendor/dmserif/italic.ttf','./simulation.js','./reports.js','./finance.js','./vendor/exceljs.js','./vendor/jspdf.js','./vendor/supabase.js','./cloud.js','./CLOUD.md','./ocr/tesseract.min.js','./ocr/worker.min.js','./ocr/tesseract-core-lstm.wasm.js','./ocr/ind.traineddata','./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
+const cacheName = 'sakukita-shell-v36'
+const assets = ['./smart.js','./lock.js','./templates.js','./rupiah.js','./journal.js','./vendor/caveat/semibold.ttf','./rapor.js','./vendor/dmserif/regular.ttf','./vendor/dmserif/italic.ttf','./simulation.js','./reports.js','./finance.js','./vendor/exceljs.js','./vendor/jspdf.js','./vendor/supabase.js','./cloud.js','./CLOUD.md','./','./app.js','./style.css','./install.js','./manifest.webmanifest','./icon-b-192.png','./icon-b-512.png']
 const root = self.registration.scope
 const urls = assets.map(path => new URL(path, root).href)
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(urls.map(url => new Request(url, {cache:'reload'})))).then(() => self.skipWaiting()))
 })
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+self.addEventListener('activate', event => event.waitUntil((async()=>{
+  const old=(await caches.keys()).filter(name=>/^sakukita-shell-v[0-9]+$/.test(name)&&Number(name.split('-v')[1])<36)
+  await Promise.all(old.map(name=>caches.delete(name)))
+  await self.clients.claim()
+})()))
 self.addEventListener('fetch', event => {
   const request = event.request
   const url = new URL(request.url)

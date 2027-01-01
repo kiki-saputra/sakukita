@@ -45,52 +45,21 @@ with sync_playwright() as p:
   t.wait_for_selector('#rsSave')
   assert E("calls===2")
   E("privacyScan()");t.click('#forgetAI')
-  E("scanReceipt()");t.set_input_files('#gallery','icon-192.png')
-  E("Tesseract.createWorker=async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'TOKO ABC\\nTOTAL Rp 15.000'}}),terminate(){}});true")
-  t.click('#onlyLocal')
-  t.wait_for_selector('#rsSave')
-  assert E('calls===2') and t.input_value('#rsAmount')=='15.000'
-  E("reviewScan({shop:'abc',category:'Belanja',date:today,amount:1000,items:[{name:'A',qty:'1',total:2000}]},'Gemini','')")
-  t.on("dialog",lambda dialog:dialog.accept())
-  t.fill(".rsItem input[data-rp]","12500");assert t.inner_text("#rsTotal")=="Rp 12.500"
-  t.click("#rsOnly");assert t.input_value("#rsAmount")=="1.000"
-  assert not errors,errors
-  assert E("receiptDraft('UNG GUL\\nTUNAI 50.000\\nKEMBALI 13.000').amount===37000")
-  assert not E("receiptDraft('DEBIT\\nTUNAI 50.000\\nKEMBALI 13.000').amount")
-  E("""window.previous=cloud.scan;cloud.scan=async()=>{throw Error('TIMEOUT')}
-  Tesseract.createWorker=async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'UNG GUL MART'}}),terminate(){}})
+  E("""window.originalScan=cloud.scan
+  cloud.scan=async image=>{window.savedImage=image;throw Error('TIMEOUT')}
   scanReceipt()""")
   t.set_input_files('#gallery','icon-192.png')
   t.click('#agreeScan')
   t.wait_for_selector('#retryAI')
-  assert t.inner_text('#rsTotal')=='—' and t.is_disabled('#rsSave')
-  t.fill('#rsAmount','37000')
-  assert t.is_enabled('#rsSave')
-  E("cloud.scan=previous;true")
+  assert 'Waktu tunggu' in t.inner_text('dialog') and not t.query_selector('#rsSave')
+  E("cloud.scan=async image=>{window.same=image===savedImage;return originalScan()};true")
   t.click('#retryAI')
   t.wait_for_selector('#rsSeparate')
-  assert t.inner_text('#rsTotal')=='Rp 37.000'
-  if width==390:
-   E("""cloud.scan=()=>new Promise(resolve=>window.late=resolve)
-   Tesseract.createWorker=async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'TOKO ABC\\nTOTAL Rp 15.000'}}),terminate(){}})
-   scanReceipt()""")
-   t.set_input_files('#gallery','icon-192.png')
-   t.click('#agreeScan')
-   t.click('#earlyLocal')
-   t.fill('#rsAmount','12345')
-   E("late({amount:20000,items:[]})")
-   assert t.input_value('#rsAmount')=='12.345'
-  assert not errors,errors
-  E("""window.trials=0;cloud.scan=async(img,signal,compare)=>{
-   if(compare)trials++
-   return {model:'gemini-test',direct:{ms:2200,error:'HTTP 429'},router:{ms:1260,draft:{amount:37000,items:[],shop:'ABC',date:today}}}}
-   scanConsent('test','remember');scanReceipt()""")
-  t.select_option('#reader','compare')
-  t.set_input_files('#gallery','icon-192.png')
-  assert E('trials===0')
-  t.click('#runCompare')
-  t.wait_for_selector('#compareResults')
-  assert E('trials===1') and 'HTTP 429' in t.inner_text('#compareResults')
-  t.click('#compareResults section button')
-  assert t.input_value('#rsAmount')=='37.000'
+  assert E('same&&calls===3')
+  E('cloud.canScan=()=>false;true')
+  t.context.set_offline(True)
+  E('scanReceipt()')
+  assert 'internet' in t.inner_text('dialog') and not t.query_selector('#gallery')
+  t.click('button:text("Isi manual")')
+  assert t.query_selector('#amt')
   assert not errors,errors

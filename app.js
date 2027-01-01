@@ -499,3 +499,53 @@ function scanReceipt(){
   }
  }
 }
+
+// Refresh data in this document. Navigation would intentionally trigger the startup lock.
+;(()=>{
+ const indicator=document.createElement('div')
+ indicator.id='pullStatus'
+ indicator.setAttribute('role','status')
+ indicator.hidden=true
+ document.body.append(indicator)
+ let start,loading=false,timer
+ const allowed=()=>!appLock.locked&&!document.hidden&&!d.open&&!salaryTab&&scrollY<=0
+ function cancel(){
+  if(start)indicator.hidden=true
+  start=null
+ }
+ document.addEventListener('touchstart',e=>{
+  cancel()
+  if(loading||!allowed()||e.touches.length!==1||e.target.closest('input,textarea,select,dialog,nav'))return
+  const touch=e.touches[0]
+  start={x:touch.clientX,y:touch.clientY,ready:false}
+ },{passive:true})
+ document.addEventListener('touchmove',e=>{
+  if(!start)return
+  const touch=e.touches[0],dy=touch.clientY-start.y
+  if(!allowed()||dy<0||Math.abs(touch.clientX-start.x)>Math.max(12,dy))return cancel()
+  if(e.cancelable)e.preventDefault()
+  clearTimeout(timer)
+  start.ready=dy>=85
+  indicator.hidden=dy<12
+  indicator.textContent=start.ready?'↻ Lepas untuk memperbarui':'↓ Tarik untuk memperbarui'
+ },{passive:false})
+ document.addEventListener('touchcancel',cancel)
+ document.addEventListener('touchend',async()=>{
+  if(!start?.ready||!allowed())return cancel()
+  start=null
+  loading=true
+  indicator.textContent='↻ Memperbarui…'
+  try{
+   cloud.refresh()
+   render()
+   refreshReminders()
+   await cloud.sync()
+   indicator.textContent=cloud.status()==='Mode lokal'?'✓ Tampilan diperbarui':cloud.status()||'Sinkronisasi sedang berjalan'
+  }catch{
+   indicator.textContent='Gagal memperbarui. Coba lagi.'
+  }finally{
+   loading=false
+   timer=setTimeout(()=>indicator.hidden=true,2300)
+  }
+ })
+})()

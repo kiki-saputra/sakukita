@@ -116,3 +116,56 @@ dialog h3,dialog p{overflow-wrap:anywhere}
 .salaryRing{width:32%;aspect-ratio:1;flex:none;border-radius:50%;background:conic-gradient(var(--spent) var(--share),#55c4a1 0);display:grid;place-items:center}
 .salaryRing:after{content:"";width:68%;aspect-ratio:1;background:var(--card);border-radius:50%}
 #slider{padding:0;accent-color:var(--blue)}
+
+@font-face{font-family:Rapor;src:url(./vendor/dmserif/regular.ttf);font-display:swap}
+@font-face{font-family:Rapor;src:url(./vendor/dmserif/italic.ttf);font-style:italic;font-display:swap}
+.reportCard,.reportGroups{container-type:inline-size}
+.reportCard{position:relative;border-radius:13px;background:linear-gradient(115deg,#fff5dc,#fff9ea);padding:10px 16px 9px;border-left-color:#81b6f1;font:16px/1.14 Rapor,Georgia,serif}
+.reportCard:before{content:"";position:absolute;right:14px;top:0;width:14px;height:31px;background:#81b6f1;clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%)}
+.reportCard h1{font:clamp(22px,8.8cqw,36px)/1.2 Rapor,Georgia,serif;letter-spacing:-.6px;margin:0 16px 6px 0}
+.reportCard h1 i{color:#405d91}
+.reportCard small{font:normal 12px/1.4 system-ui}
+.reportLine{border-top:1px solid #47361a3b;padding:6px 0;overflow-wrap:anywhere}
+.reportMain,.reportPair,.reportActions{display:grid;align-items:center;grid-template-columns:1fr 1fr}
+.reportMain{margin-top:10px;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:4px;padding:9px 0}
+.reportMain strong{font-weight:400}
+.reportSum{font-size:clamp(18px,calc(115cqw / var(--digits)),44px);letter-spacing:-.035em;line-height:1.16}
+.reportMain button,.reportActions button,.groupTitle button,.groupRow{background:none;border:none;padding:0}
+.reportMain button{text-align:right;font:inherit}
+.reportMain b{color:#905812;font:normal clamp(15px,6.3cqw,26px) Rapor,Georgia,serif}
+.reportMain small{font-size:clamp(10px,3.7cqw,13px)}
+.reportPair,.reportPeak{font-size:clamp(16px,5.6cqw,25px)}
+.reportPair>div+div{padding-left:12px;border-left:1px solid #47361a3b}
+.reportActions{padding:8px 0 0;gap:12px}
+.reportActions button{font:clamp(13px,4.8cqw,19px) Rapor,Georgia,serif;min-height:46px}
+.reportActions button:first-child{color:#fff9eb;background:#28212d;border-radius:9px}
+.reportActions button+button{border-radius:0;border-left:1px solid #47361a3b}
+.groupTitle{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:7px}
+.groupTitle h2{font:clamp(18px,6.9cqw,28px) Rapor,Georgia,serif;margin:0 0 5px}
+.groupTitle button{font-weight:500;min-height:34px}
+.groupRing{width:21%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none}
+.groupRing:after{content:"";width:66%;aspect-ratio:1;border-radius:50%;background:var(--card)}
+.groupRow{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto fit-content(47%);align-items:center;text-align:left;gap:6px 8px;padding:9px 0;font-weight:500;overflow-wrap:anywhere}
+.groupRow>span:first-child{grid-row:span 2;background:var(--group);color:#28212d;font-size:18px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
+.groupRow b{text-align:right;font:clamp(14px,5.3cqw,20px) Rapor,Georgia,serif}
+.groupTrack{grid-column:2/-1;background:var(--line);height:7px;border-radius:6px}
+.groupTrack span{display:block;background:var(--group);height:100%;border-radius:inherit}
+dialog:has(.poster){padding:0;border-radius:16px;max-width:96vw}
+dialog:has(.poster) header{position:sticky;top:0;background:var(--bg);padding:8px 12px}
+dialog:has(.poster) h2{margin:0;font-size:19px;flex:1}
+.poster{display:block;width:100%;height:auto}
+.reportPair.largePair,.reportMain.largeMain{grid-template-columns:1fr;gap:6px}
+.reportPair.largePair>div+div{border:0;padding:0}
+.largeMain button{display:flex;justify-content:space-between;align-items:center}
+.groupRow.largeGroup{grid-template-columns:32px 1fr auto}
+.largeGroup b{grid-column:2/-1;text-align:left}
+.largeGroup>span:first-child{grid-row:span 3}
+@media(max-width:360px){
+ .reportCard{padding-inline:11px}
+ .reportPair>div+div{padding-left:7px}
+ .reportGroups{padding-inline:12px}
+ .groupRow{gap:6px}
+ dialog:has(.poster) header{padding:6px}
+ dialog:has(.poster) h2{font-size:16px}
+ dialog:has(.poster) button{padding:9px;font-size:13px}
+}

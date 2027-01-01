@@ -45,3 +45,8 @@ Lihat [panduan Supabase](CLOUD.md). Mode lokal tetap tersedia tanpa akun. Versi 
 ### Simulasi
 - Budgeting → Simulasi gaji. Simpan beberapa skenario dengan nama berbeda per ruang. Skenario ikut backup dan sinkronisasi akun. Terapkan hanya jika ingin mengganti budget total dan per kategori mulai bulan terpilih. Kategori tanpa biaya dinonaktifkan setelah konfirmasi.
 - Beranda → Kalau aku beli… menghitung uang bebas dari saldo hari ini setelah pembelian, cadangan, dan tagihan tertunggak atau jatuh tempo sebelum tanggal gajian. Simulasi ini sementara. Perkiraan saldo akhir bulan memakai rata-rata pengeluaran bulan berjalan di luar pembayaran tagihan, tanpa pemasukan baru. Skenario hemat dan boros mengubah rata-rata sebesar 20%.
+
+### Rapor bulanan
+Di Statistik, ketuk Rapor lengkap untuk melihat poster atau Ekspor PDF untuk mengunduh gambar rapor satu halaman. Tab Semua menampilkan kedua arus kas dengan fokus pada pengeluaran di poster. Pilih Pemasukan untuk rapor pemasukan. Ketuk kategori untuk melihat transaksi atau angka perubahan untuk membandingkan dua bulan penuh. Rata-rata memakai seluruh hari kalender, termasuk hari tanpa catatan. Transaksi berulang ikut dihitung.
+
+Ekspor tabel yang memuat jurnal tetap tersedia di Atur dan di bagian bawah Statistik. Font DM Serif Display tersedia offline dengan lisensi SIL OFL di vendor/dmserif.

@@ -98,9 +98,9 @@ function trend(i){mode=i;render()}
 function stats(i){filter=i;render()}
 function breakdown(k){let m=new Map;for(let r of rows())if(r.kind===k)m.set(r.cat,(m.get(r.cat)||0)+r.amount);return '<section><h2>Rincian '+(k?'pemasukan':'pengeluaran')+'</h2>'+([...m].sort((a,b)=>b[1]-a[1]).map(([c,n])=>esc(c)+' · '+money(n)+'<progress max="'+sum(rows(),k)+'" value="'+n+'"></progress>').join('')||'Belum ada data.')+'</section>'}
 function distribution(){pop('Habisnya ke mana?',breakdown(0))}
-function number(title,n,fn){pop(title,'<form><input type=text inputmode="numeric" data-rp required data-min=0 value="'+n+'"><button class="cta wide">Simpan</button></form>');$('dialog form').onsubmit=e=>{e.preventDefault();fn(rupiahValue(e.target[0]));d.close();save()}}
+function number(title,n,fn){pop(title,'<form><input type=text inputmode="numeric" data-rp required data-min=0 value="'+n+'" name="sk-app1" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide">Simpan</button></form>');$('dialog form').onsubmit=e=>{e.preventDefault();fn(rupiahValue(e.target[0]));d.close();save()}}
 function wallet(){number('Saldo awal Tunai',db.wallet[space],v=>db.wallet[space]=v)}
-function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=text inputmode="numeric" data-rp data-min=1></label><label>Jumlah orang<input id=count type=number value=2 min=1></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=rupiahValue($('#total'));$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
+function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=text inputmode="numeric" data-rp data-min=1 name="sk-total" autocomplete="off" spellcheck="false" autocorrect="off"></label><label>Jumlah orang<input id=count type=number value=2 min=1 name="sk-count" autocomplete="off" spellcheck="false" autocorrect="off"></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=rupiahValue($('#total'));$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
 function add(){pop('Mau catat apa?','<button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
 function choose(i,expanded=false){
  cat=i
@@ -152,8 +152,8 @@ $('dialog form').onsubmit=e=>{
 
 }
 }
-function profile(){pop('Profil','<input id=name maxlength=24 value="'+esc(db.name)+'"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
-function rename(){db.name=$('#name').value.trim()||'Teman';d.close();save()}
+function profile(){pop('Profil','<input id=aliasLabel maxlength=24 value="'+esc(db.name)+'" name="sk-aliasLabel" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
+function rename(){db.name=$('#aliasLabel').value.trim()||'Teman';d.close();save()}
 function settings(){pop('Preferensi',`<button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
@@ -230,7 +230,7 @@ function bills(){
  .map(b=>({...b,cat:b.cat??'Langganan',day:+dayOf(month,b.day),paid:db.rows.some(r=>r.payment===b.id+'@'+month)})).sort((a,b)=>a.day-b.day)
 }
 function bill(day){
- pop('Tagihan tanggal '+day,'<form><input required placeholder="Nama tagihan"><input required type=text inputmode="numeric" data-rp data-min=1 data-max=999999999999 placeholder="Jumlah"><label>Kategori<select id="billCategory">'+cats.map(c=>'<option'+(c==='Langganan'?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'+pocketPicker() +repeatBox()+'<button class="wide cta">Simpan</button></form>')
+ pop('Tagihan tanggal '+day,'<form><input required placeholder="Nama tagihan" name="sk-app3" autocomplete="off" spellcheck="false" autocorrect="off"><input required type=text inputmode="numeric" data-rp data-min=1 data-max=999999999999 placeholder="Jumlah" name="sk-app4" autocomplete="off" spellcheck="false" autocorrect="off"><label>Kategori<select id="billCategory">'+cats.map(c=>'<option'+(c==='Langganan'?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'+pocketPicker() +repeatBox()+'<button class="wide cta">Simpan</button></form>')
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
   db.bills.push({day,pocket:+$('#pocket').value,cat:$('#billCategory').value,key:key(),id:uid(),name:e.target[0].value,amount:rupiahValue(e.target[1]),repeat:$('#repeat').checked})
@@ -280,7 +280,7 @@ function budgetPanel(a,limit,out,alertsOnly=false){
 }
 function budgetEdit(){
  pop('Budget '+label(month),`<form><label>Jenis anggaran<select id=category><option value="">Total bulanan</option>${cats.map(c=>'<option>'+c+'</option>').join('')}</select></label>
- <label>Batas rupiah<input type=text inputmode="numeric" data-rp id=cap required data-min=0 data-max=999999999999></label>
+ <label>Batas rupiah<input type=text inputmode="numeric" data-rp id=cap required data-min=0 data-max=999999999999 name="sk-cap" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <small>Berlaku mulai bulan ini sampai ada perubahan berikutnya. Isi 0 untuk menonaktifkan.</small>
  <button class="wide cta">Simpan</button></form>`)
  const sel=$('#category')
@@ -306,9 +306,9 @@ function goalsPanel(){
 function goalEdit(id){
  const goal=db.goals?.find(g=>g.id===id)
  pop('Target tabungan',`<form>
- <label>Nama target<input required maxlength=80 pattern=".*[^ ].*" value="${esc(goal?.name||'')}"></label>
- <label>Target rupiah<input type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 value="${goal?.target||''}"></label>
- <label>Total terkumpul<input type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${goal?.saved||0}"></label>
+ <label>Nama target<input required maxlength=80 pattern=".*[^ ].*" value="${esc(goal?.name||'')}" name="sk-app5" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+ <label>Target rupiah<input type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 value="${goal?.target||''}" name="sk-app6" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+ <label>Total terkumpul<input type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${goal?.saved||0}" name="sk-app7" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <button class="wide cta">Simpan</button></form>
  ${goal?'<button class=wide id=delGoal>Hapus target</button>':''}`)
  if(goal)$('#delGoal').onclick=()=>{

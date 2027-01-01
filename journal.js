@@ -77,7 +77,7 @@ function journalTools(expanded){
    <svg viewBox="0 0 18 18"><path d="M2 2H16V16H2ZM2 7H16M2 11H16M7 2V16M11 2V16"/></svg></button>
  </div>
  <label class=findNote><svg viewBox="0 0 18 18"><circle cx="7" cy="7" r="5"/><path d="M11 11L16 16"/></svg>
- <input type=search id=query aria-label="Cari catatan, nominal atau kategori" placeholder="Cari" inputmode="search"></label>
+ <input type=search id=query aria-label="Cari catatan, nominal atau kategori" placeholder="Cari" inputmode="search" name="sk-query" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <button id=toggleFilters aria-controls=advanced aria-expanded="${expanded}" onclick="togglePanel()">Filter<span id=filterCount></span><span>⌄</span></button>
  <button class=journalMenu aria-label="Opsi catatan" onclick="journalOptions()">•••</button>
  </div>`

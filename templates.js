@@ -13,7 +13,7 @@ function transactionFields(r,virtual){
  <button type=button onclick="if(kind!==0)setKind(0)">Pengeluaran</button>
  <button type=button onclick="if(kind!==1)setKind(1)">Pendapatan</button></div>`}
  <label class=amountBox><span>Rp</span>
- <input type=text data-rp inputmode="numeric" required data-min=1 data-max="${maxRupiah}" autocomplete=off aria-label="Rupiah" id=amt placeholder="0" value="${r?.amount??''}">
+ <input type=text data-rp inputmode="numeric" required data-min=1 data-max="${maxRupiah}" aria-label="Rupiah" id=amt placeholder="0" value="${r?.amount??''}" name="sk-amt" autocomplete="off" spellcheck="false" autocorrect="off">
  </label>
  <div class=quickAmounts>
  ${[10,25,50,100].map(n=>`<button type=button onclick="quickAmount(${n*1000})">${n}rb</button>`).join('')}
@@ -21,7 +21,7 @@ function transactionFields(r,virtual){
  </div>
  <div id=templateStrip></div>
  <div id=templateActions></div>
- <label>Catatan<input id=note placeholder="Buat apa?" value="${esc(r?.note||'')}"></label>
+ <label>Catatan<textarea id=note rows="1" wrap="off" enterkeyhint="done" data-memo placeholder="Buat apa?" name="sk-note" autocomplete="off" spellcheck="false" autocorrect="off">${esc(r?.note||'')}</textarea></label>
  <div class=grid id=categories aria-label="Kategori"></div>
  <div class=transactionMeta>
  <label>Tanggal dan jam<input id=when type=datetime-local required value="${r?.date||(month===today.slice(0,7)?today:month+'-01')+iso(new Date()).slice(10,16)}"></label>
@@ -73,7 +73,7 @@ function nameTemplate(id){
  editor.innerHTML=`<h2>${current?'Ubah':'Simpan'} template</h2>
  <small>Pribadi · ${kind?'Pendapatan':'Pengeluaran'}</small>
  <h3>${money(data.amount)}</h3><p>${esc(category)} · ${esc(walletName(data))}</p>
- <form><label>Nama template<input id=templateName required maxlength=60 autofocus value="${esc(current?.name??data.note.slice(0,60))}" placeholder="Misalnya, makan siang"></label>
+ <form><label>Nama template<input id=presetLabel required maxlength=60 autofocus value="${esc(current?.name??data.note.slice(0,60))}" placeholder="Misalnya, makan siang" name="sk-presetLabel" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <small>Hanya template yang disimpan. Transaksi belum dicatat.</small>
  <div class=row><button type=button>Batal</button><button class=cta>Simpan template</button></div></form>`
  document.body.append(editor)
@@ -81,7 +81,7 @@ function nameTemplate(id){
  editor.querySelector('[type=button]').onclick=()=>editor.close()
  editor.querySelector('form').onsubmit=e=>{
   e.preventDefault()
-  const name=$('#templateName').value.trim()
+  const name=$('#presetLabel').value.trim()
   if(!name)return alert('Isi nama template.')
   if(roomTemplates().some(t=>t.id!==id&&t.name.toLowerCase()===name.toLowerCase()))return alert('Nama sudah dipakai. Gunakan nama lain atau ubah template yang ada.')
   const item={...data,name,id:id??uid()}
@@ -92,7 +92,7 @@ function nameTemplate(id){
   else showTemplates()
  }
  editor.showModal()
- $('#templateName').select()
+ $('#presetLabel').select()
 }
 function removeTemplate(id){
  const t=roomTemplates().find(item=>item.id===id)
@@ -101,3 +101,21 @@ function removeTemplate(id){
  persist()
  showTemplates()
 }
+
+// Keep Android memo fields on one line, including IME actions and multiline paste.
+document.addEventListener('keydown',event=>{
+ if(event.target.matches?.('textarea[data-memo]')&&event.key==='Enter'&&!event.isComposing){
+  event.preventDefault()
+  event.target.blur()
+ }
+})
+document.addEventListener('beforeinput',event=>{
+ if(event.target.matches?.('textarea[data-memo]')&&['insertLineBreak','insertParagraph'].includes(event.inputType))event.preventDefault()
+})
+document.addEventListener('input',event=>{
+ const memo=event.target
+ if(!memo.matches('textarea[data-memo]')||!memo.value.includes('\n'))return
+ const {selectionStart,selectionEnd}=memo
+ memo.value=memo.value.replaceAll('\n',' ')
+ memo.setSelectionRange(selectionStart,selectionEnd)
+},true)

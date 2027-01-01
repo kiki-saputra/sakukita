@@ -73,10 +73,10 @@ function transferForm(id){
  <small>Pribadi · Saldo total tetap. Transfer tidak dihitung sebagai pemasukan atau pengeluaran.</small>
  <label>Dari<select id=sourceWallet>${options(current?.from??0)}</select></label>
  <label>Ke<select id=targetWallet>${options(current?.to??wallets[1].id)}</select></label>
- <label>Nominal (Rp)<input id=moveAmount type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 placeholder="0" value="${current?.amount??''}"></label>
+ <label>Nominal (Rp)<input id=moveAmount type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 placeholder="0" value="${current?.amount??''}" name="sk-moveAmount" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <div id=movePreview aria-live=polite></div>
  <label>Tanggal<input id=moveDate required type=date min="1000-01-01" max="${today}" value="${current?.date||today}"></label>
- <label>Catatan (opsional)<input id=moveNote maxlength=120 value="${esc(current?.note||'')}"></label>
+ <label>Catatan (opsional)<textarea id=moveNote rows="1" wrap="off" enterkeyhint="done" data-memo maxlength=120 name="sk-moveNote" autocomplete="off" spellcheck="false" autocorrect="off">${esc(current?.note||'')}</textarea></label>
  ${current?'<button type=button id=deleteMove class=wide>Hapus transfer</button>':''}
  <footer><button type=button onclick="d.close()">Batal</button><button class=cta>Simpan transfer</button></footer>
  </form>`)
@@ -114,12 +114,12 @@ function pocketEdit(id){
  if(id===0)return wallet()
  const current=pockets().find(w=>w.id===id)
  pop(current?'Edit dompet':'Tambah dompet',`<form>
- <label>Nama dompet<input id=pName maxlength=40 required value="${esc(current?.name||'')}" placeholder="BCA, DANA, GoPay…"></label>
- <label>Saldo awal (Rp)<input id=pOpening type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${current?.opening||0}"></label>
+ <label>Nama dompet<input id=pocketLabel maxlength=40 required value="${esc(current?.name||'')}" placeholder="BCA, DANA, GoPay…" name="sk-pocketLabel" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+ <label>Saldo awal (Rp)<input id=pOpening type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${current?.opening||0}" name="sk-pOpening" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <button class="cta wide">Simpan</button></form>`)
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
-  const name=$('#pName').value.trim()
+  const name=$('#pocketLabel').value.trim()
   if(!name||pockets().some(w=>w.id!==id&&w.name.toLowerCase()===name.toLowerCase()))return alert('Isi nama dompet yang unik.')
   const data={id:id||uid(),space,name,opening:rupiahValue($('#pOpening'))}
   if(current)Object.assign(current,data)
@@ -149,8 +149,8 @@ function loanPanel(){
 }
 function addLoan(){
  pop('Utang & piutang',`<form><label>Jenis<select><option>Utang · aku meminjam</option><option>Piutang · aku meminjamkan</option></select></label>
- <label>Nama atau keterangan<input required maxlength=80></label>
- <label>Nominal (Rp)<input type=text inputmode="numeric" data-rp data-min=1 data-max=999999999999 required></label>
+ <label>Nama atau keterangan<input required maxlength=80 name="sk-finance1" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+ <label>Nominal (Rp)<input type=text inputmode="numeric" data-rp data-min=1 data-max=999999999999 required name="sk-finance2" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <label>Jatuh tempo (opsional)<input type=date></label>
  <small>Buku terpisah. Pencatatan dan cicilan tidak mengubah dompet.</small>
  <button class="cta wide">Simpan</button></form>`)
@@ -168,7 +168,7 @@ function loanDetails(id){
  pop(l.type?'Piutang':'Utang',`<h3>${esc(l.name)}</h3><p>Sisa ${money(left)} dari ${money(l.amount)}</p>
  <progress max="${l.amount}" value="${l.amount-left}"></progress>
  ${l.payments.map(p=>`<p>${p.date} · ${money(p.amount)}</p>`).join('')}
- ${left?`<form><label>Catat pembayaran (Rp)<input type=text inputmode="numeric" data-rp required data-min=1 data-max="${left}" value="${left}"></label>
+ ${left?`<form><label>Catat pembayaran (Rp)<input type=text inputmode="numeric" data-rp required data-min=1 data-max="${left}" value="${left}" name="sk-finance3" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <small>Pembayaran ini tidak mengubah saldo dompet.</small><button class="wide cta">Simpan pembayaran</button></form>`:'<b>Lunas ✓</b>'}
  ${l.payments.length?'<button id=undoPayment class=wide>Batalkan pembayaran terakhir</button>':''}
  <button id=removeLoan class=link>Hapus catatan</button>`)

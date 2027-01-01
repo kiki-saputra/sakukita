@@ -13,12 +13,12 @@ function salaryScreen(){
  <form id=salary onsubmit="event.preventDefault();storePlan()" oninput="forecast()">
  <label>Skenario<select id=planList onchange="loadPlan(this.value)">
  <option value="">Rencana baru</option>${plans.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
- <label>Gaji bulanan (Rp)<input id=pay type=text inputmode="numeric" data-rp data-min=1 data-max=${planMax} required placeholder="Contoh 4000000"></label>
+ <label>Gaji bulanan (Rp)<input id=pay type=text inputmode="numeric" data-rp data-min=1 data-max=${planMax} required placeholder="Contoh 4000000" name="sk-pay" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <section id=forecast aria-live=polite>Masukkan gaji untuk melihat pembagian.</section>
  <h2>Rencana pengeluaran</h2>
  <div id=expenses>${expenseField()}</div>
  <button type=button class=wide onclick="addExpense()">＋ Tambah pengeluaran</button>
- <label>Nama skenario<input id=planName maxlength=60 placeholder="Misalnya Hemat"></label>
+ <label>Nama skenario<input id=scenarioLabel maxlength=60 placeholder="Misalnya Hemat" name="sk-scenarioLabel" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <button class="cta wide">Simpan skenario</button>
  <button type=button class=wide id=removePlan hidden onclick="removePlan()">Hapus skenario</button>
  <button type=button class=wide onclick="applyPlan()">Terapkan ke budget ${label(month)}</button>
@@ -26,10 +26,10 @@ function salaryScreen(){
 }
 function expenseField(i={name:'',amount:'',cat:'Rumah'}){
  return `<div class=expenseField><div class=row>
- <input aria-label="Kebutuhan" placeholder="Misalnya kos" maxlength=70 value="${esc(i.name)}">
+ <input aria-label="Kebutuhan" placeholder="Misalnya kos" maxlength=70 value="${esc(i.name)}" name="sk-simulation1" autocomplete="off" spellcheck="false" autocorrect="off">
  <button type=button aria-label="Hapus kebutuhan" onclick="this.closest('.expenseField').remove();forecast()">×</button></div>
  <div class=row><select aria-label="Kategori">${cats.map(c=>`<option ${c===i.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
- <input type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} aria-label="Biaya" placeholder="Rp" value="${i.amount}"></div></div>`
+ <input type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} aria-label="Biaya" placeholder="Rp" value="${i.amount}" name="sk-simulation2" autocomplete="off" spellcheck="false" autocorrect="off"></div></div>`
 }
 function addExpense(){
  $('#expenses').insertAdjacentHTML('beforeend',expenseField())
@@ -38,7 +38,7 @@ function addExpense(){
 function loadPlan(id){
  const p=db.plans?.find(p=>p.space===space&&p.id===+id)
  setRupiah($('#pay'),p?.pay??'')
- $('#planName').value=p?.name??''
+ $('#scenarioLabel').value=p?.name??''
  $('#removePlan').hidden=!p
  $('#expenses').innerHTML=p?p.items.map(expenseField).join(''):expenseField()
  initRupiah($('#expenses'))
@@ -63,7 +63,7 @@ function forecast(){
  return {pay,items,total}
 }
 function storePlan(){
- const data=forecast(),name=$('#planName').value.trim()
+ const data=forecast(),name=$('#scenarioLabel').value.trim()
  if(!data)return
  if(!name)return alert('Isi nama skenario dulu.')
  const plans=db.plans??=[]
@@ -98,7 +98,7 @@ function purchasePlan(){
  const now=new Date(today+'T12:00'),end=new Date(now.getFullYear(),now.getMonth()+1,1,12)
  const days=new Date(end-86400000).getDate()-now.getDate()
  const average=sum(history.filter(r=>r.date.startsWith(today.slice(0,7))&&!r.payment))/now.getDate()
- const field=(id,title,value='')=>`<label>${title}<input id="${id}" type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} placeholder="Rp" value="${value}"></label>`
+ const field=(id,title,value='')=>`<label>${title}<input id="${id}" type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} placeholder="Rp" value="${value}" name="sk-${id}" autocomplete="off" spellcheck="false" autocorrect="off"></label>`
  pop('Kalau aku beli…',`<small>Saldo hari ini · ${money(balance)}. Simulasi saja, saldo tetap.</small>
  <form id=purchase onsubmit="return false">
  ${field('price','Harga barang')}

@@ -41,3 +41,7 @@ Lihat [panduan Supabase](CLOUD.md). Mode lokal tetap tersedia tanpa akun. Versi 
 - Atur → Tema dan warna untuk memilih terang, gelap atau sistem serta warna aksen.
 - Atur → Cloud dan sinkronisasi → Hubungkan perangkat lain. Buka v17 pada semua perangkat sebelum menyunting. Saat terhubung, aplikasi memeriksa versi saat kembali aktif dan setiap 30 detik selama terbuka. Jika ada konflik pilih versi sesudah backup. Tidak perlu mengubah SQL.
 - Pemindai memprioritaskan total akhir dan mengulang pemindaian dengan penyesuaian kontras bila nominal tidak terbaca. Selalu periksa hasilnya.
+
+### Simulasi
+- Budgeting → Simulasi gaji. Simpan beberapa skenario dengan nama berbeda per ruang. Skenario ikut backup dan sinkronisasi akun. Terapkan hanya jika ingin mengganti budget total dan per kategori mulai bulan terpilih. Kategori tanpa biaya dinonaktifkan setelah konfirmasi.
+- Beranda → Kalau aku beli… menghitung uang bebas dari saldo hari ini setelah pembelian, cadangan, dan tagihan tertunggak atau jatuh tempo sebelum tanggal gajian. Simulasi ini sementara. Perkiraan saldo akhir bulan memakai rata-rata pengeluaran bulan berjalan di luar pembayaran tagihan, tanpa pemasukan baru. Skenario hemat dan boros mengubah rata-rata sebesar 20%.

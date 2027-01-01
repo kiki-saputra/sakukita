@@ -105,3 +105,14 @@ footer button{flex:1}
 body.light :is(.link,i,.cloudStatus,.similar){color:var(--detail)}
 body.light .paper i{color:#314e81}
 dialog h3,dialog p{overflow-wrap:anywhere}
+.paper button.wide{color:var(--ink);background:var(--card)}
+.expenseField{padding:10px 0;border-top:1px solid var(--line)}
+.expenseField .row>*{margin:3px 0}
+.expenseField select{width:45%}
+.expenseField input{flex:1}
+#salary input,#salary select,#purchase input{color:var(--ink)}
+#salary,#purchase{overflow-wrap:anywhere}
+#forecast .row{justify-content:flex-start;gap:16px}
+.salaryRing{width:32%;aspect-ratio:1;flex:none;border-radius:50%;background:conic-gradient(var(--spent) var(--share),#55c4a1 0);display:grid;place-items:center}
+.salaryRing:after{content:"";width:68%;aspect-ratio:1;background:var(--card);border-radius:50%}
+#slider{padding:0;accent-color:var(--blue)}

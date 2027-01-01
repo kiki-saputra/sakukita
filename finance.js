@@ -105,10 +105,10 @@ function loanDetails(id){
  if($('#undoPayment'))$('#undoPayment').onclick=()=>{if(confirm('Batalkan pembayaran terakhir?')){l.payments.pop();d.close();save()}}
  $('#removeLoan').onclick=()=>{if(confirm('Hapus catatan beserta riwayat pembayarannya?')){db.loans=db.loans.filter(x=>x.id!==id);d.close();save()}}
 }
-function dueBills(){
+function dueBills(until){
  const now=new Date(),start=iso(now).slice(0,10)
  now.setDate(now.getDate()+3)
- const limit=iso(now).slice(0,10)
+ const limit=until||iso(now).slice(0,10)
  const due=[]
  const paid=new Set(db.rows.map(r=>r.payment))
  for(const b of db.bills.filter(b=>b.key[0]===String(space))){

@@ -169,3 +169,118 @@ dialog:has(.poster) h2{margin:0;font-size:19px;flex:1}
  dialog:has(.poster) h2{font-size:16px}
  dialog:has(.poster) button{padding:9px;font-size:13px}
 }
+
+/* Home and daily journal */
+@font-face{font-family:Caveat;src:url(./vendor/caveat/semibold.ttf);font-weight:600;font-display:swap}
+body{--dayTint:color-mix(in srgb,var(--blue) 10%,var(--card));--dayEdge:color-mix(in srgb,var(--blue) 25%,var(--line));--gain:#91d8af}
+body.light{--gain:#187447}
+body>header{border-bottom:1px solid var(--line);padding-block:16px}
+.logo,.welcome h1{font-family:Rapor,Georgia,serif;font-weight:400}
+body>header button{color:var(--detail,var(--blue))}
+#period{padding:11px 0 7px;z-index:3}
+#period>div>button{padding:10px;white-space:nowrap}
+#period>div>button:first-of-type,#period>div>button:last-child{border-radius:50%;width:34px;height:34px;padding:0;font-size:19px}
+nav{z-index:4}
+.welcome{margin:0 2px 16px;overflow-wrap:anywhere}
+.welcome h1{margin:4px 0;font-size:29px}
+.welcome em,.weekChart em{font-size:10px}
+.overview{border-radius:16px;text-align:center;padding:15px 13px 13px;container-type:inline-size}
+.overviewTitle{display:flex;position:relative;gap:8px;align-items:center;justify-content:center;min-height:28px}
+.overviewTitle em,.overviewTitle span{font-size:10px;letter-spacing:.8px}
+.overviewTitle span{font:10px monospace;text-transform:uppercase;color:#5b4831;background:#ffeec5;border-radius:18px;padding:4px 10px}
+.overviewTitle .eye{position:absolute;right:-6px;display:grid;place-items:center;padding:11px;color:var(--sub);background:none;border:none}
+.overview .totalSpent,.noteCount{padding:0;background:none;border:0}
+.overview .totalSpent{display:block;margin:7px auto 0;font:clamp(21px,calc(150cqw / var(--digits)),48px)/1.1 Rapor,Georgia,serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.totalSpent span{font:20px system-ui;color:var(--sub);vertical-align:middle}
+.noteCount{min-height:36px;font-weight:400}
+.noteCount b,.overviewTools b,.overviewTools button:after{color:var(--detail,var(--blue))}
+.overviewTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}
+.overviewTools button{text-align:left;position:relative;padding:10px 18px 10px 10px;overflow-wrap:anywhere;line-height:1.45;font-weight:600}
+.overviewTools button:after{content:'›';position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:18px}
+.overviewTools small{font-size:12px;font-weight:400;margin-top:2px}
+.overviewTools progress{display:block;height:6px;margin-top:4px}
+.overviewTools .near{accent-color:#e89928}
+.overviewTools .high{accent-color:#ee7666}
+.budgetWarning{margin-top:7px;color:#ffb268}
+body.light .budgetWarning{color:#913a0a}
+.shortcuts button{display:flex;align-items:center;gap:6px;position:relative;min-height:96px;padding:11px 8px;text-align:left;font-size:12px;font-weight:400;line-height:1.3;border-radius:15px}
+.shortcuts button:after{content:"→";font:600 25px Caveat,cursive;position:absolute;right:9px;bottom:1px;color:#614971;transform:rotate(-10deg)}
+.shortcuts svg{width:27%;flex:none}
+.shortcuts b{font:normal clamp(17px,5.2vw,23px)/1.1 Rapor,Georgia,serif;display:block;margin-bottom:5px}
+.shortcuts span{padding-bottom:6px}
+.weekChart{padding:12px 14px 10px;border-radius:18px}
+.weekBars{display:flex;gap:4px;margin-top:7px}
+.weekBars button{flex:1;display:flex;flex-direction:column;justify-content:end;gap:4px;padding:0;border:0;background:none;color:var(--sub);font:10px monospace;text-transform:uppercase;min-height:50px}
+.weekBars button span{font:12px Rapor,Georgia,serif;text-transform:none;white-space:nowrap}
+.weekBars button b{width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--blue) 32%,var(--card))}
+.weekBars .peakBar b{background:var(--blue)}
+.weekBars .peakBar{color:var(--ink)}
+.simulateLink{margin:0}
+.recentHeading{display:flex;align-items:center;justify-content:space-between}
+.searchBar{gap:8px;margin:6px 0 10px}
+.viewSwitch,.findNote{display:flex;align-items:center;height:44px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.viewSwitch{padding:3px}
+.viewSwitch button{display:grid;place-items:center;width:35px;height:100%;padding:0;border:none;color:var(--sub);border-radius:9px}
+.viewSwitch button[aria-pressed=true]{background:var(--blue);color:#111922}
+.searchBar svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none;flex:none;stroke-linecap:round}
+.findNote{flex:1;min-width:0;padding-left:10px}
+.findNote input{color:var(--ink);padding:0 6px;height:100%;border:none;background:none}
+.journalMenu{height:44px;letter-spacing:2px;padding-inline:10px}
+#toggleFilters{font-size:13px}
+.periodScope{margin-bottom:10px;background:var(--bg)}
+.scopeInfo{margin:6px 0 10px}
+.daySheet{overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:17px;margin:0 0 16px;scroll-margin-top:76px;container-type:inline-size}
+.daySheet summary{display:flex;align-items:center;gap:13px;list-style:none;background:var(--dayTint);padding:16px 13px;cursor:pointer}
+.daySheet summary::-webkit-details-marker{display:none}
+.daySheet[open] summary{border-bottom:1px dashed var(--dayEdge)}
+.dateBadge{position:relative;display:block;flex:none;width:52px;border-radius:6px;text-align:center;font:32px/1.23 Rapor,Georgia,serif;transform:rotate(-4deg);background:var(--bg);border:1px solid var(--dayEdge);box-shadow:0 3px 0 var(--dayEdge)}
+.dateBadge span{display:block;letter-spacing:1.3px;text-transform:uppercase;font:11px/21px monospace;background:var(--dayEdge);border-radius:5px 5px 0 0}
+.dateBadge:before,.dateBadge:after{content:"";position:absolute;top:-5px;left:10px;width:4px;height:10px;border:1px solid var(--dayEdge);border-radius:4px;background:var(--blue)}
+.dateBadge:after{left:auto;right:10px}
+.dayName{font:600 24px/1.1 Caveat,cursive;min-width:0}
+.dayName small{color:var(--ink);font:11px monospace;letter-spacing:1.8px;margin-top:5px}
+.dayName:after{content:"";display:block;width:39px;height:3px;border-top:3px double var(--blue);border-radius:50%;transform:rotate(-3deg);margin-top:5px}
+.dayTotal{text-align:right;margin-left:auto;font:clamp(16px,5.7cqw,23px)/1.2 Rapor,Georgia,serif;max-width:51%;overflow-wrap:anywhere}
+.dayTotal small{background:var(--bg);color:var(--ink);width:fit-content;margin:7px 0 0 auto;font:11px system-ui;padding:4px 9px;border-radius:20px}
+.dayTotal small span{display:inline-block;transform:rotate(-90deg);margin-left:3px}
+.daySheet[open] .dayTotal small span{transform:none}
+.noteItem{display:flex;gap:10px;width:100%;align-items:center;text-align:left;padding:16px 13px;min-height:73px;border:0;border-radius:0;overflow-wrap:anywhere}
+.noteItem+.noteItem{border-top:1px solid var(--line)}
+.noteIcon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;font-size:18px;color:#26222a}
+.noteItem small{font:10px/1.5 monospace;text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
+.noteItem .similar{color:var(--detail,var(--blue))}
+.noteItem b{margin-left:auto;text-align:right;max-width:46%;flex:none;font:clamp(15px,5.25cqw,21px) Rapor,Georgia,serif}
+.positive{color:var(--gain)}
+.monthSheet{padding:12px}
+.monthSheet>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px;margin-top:12px}
+.monthSheet em{font-size:10px;letter-spacing:0}
+.monthSheet button,.monthSheet span{padding:6px 0;font-size:13px;color:var(--sub)}
+.monthSheet button{background:var(--dayTint);border-radius:8px;color:var(--ink)}
+.monthSheet button small{font-size:clamp(8px,2.55vw,11px);white-space:nowrap;letter-spacing:-.25px}
+@media(max-width:370px){
+ #period>div>button{padding-inline:5px;font-size:12px}
+ #period>div>button:first-of-type,#period>div>button:last-child{width:27px;height:29px}
+ .shortcuts button{font-size:11px;padding-inline:6px;gap:4px}
+ .overviewTools button,.tabs button{font-size:12px}
+ .overviewTitle{padding-right:15px;gap:4px}
+ .overviewTitle em,.overviewTitle span{font-size:9px;letter-spacing:.3px}
+ .searchBar{gap:5px}
+ .viewSwitch button{width:29px}
+ .journalMenu,#toggleFilters{padding-inline:7px;gap:2px}
+ .daySheet summary,.noteItem{padding-inline:10px;gap:8px}
+ .dayName{font-size:21px}
+ .dateBadge{width:44px}
+ .findNote{padding-left:6px}
+ .weekBars button span{font-size:10px}
+}
+body>header .pill{display:flex;align-items:center;gap:7px;padding:10px 14px}
+#profileBadge{width:39px;height:39px;border-radius:50%;font:21px Rapor,Georgia,serif;padding:0;color:#222032;background:linear-gradient(135deg,#ffdf92,#e0bef4 48%,var(--blue));border:2px solid var(--line)}
+@media(max-height:830px){
+ body>header{padding-block:11px}
+ .welcome{margin-bottom:12px}
+ .welcome h1{font-size:27px;margin-top:1px}
+ .overview{padding-block:10px;margin:10px 0 12px}
+ .overviewTools{margin-top:5px;padding-top:9px}
+ .shortcuts button{min-height:89px}
+ .weekChart{margin-top:12px;padding-top:8px}
+}

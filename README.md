@@ -50,3 +50,8 @@ Lihat [panduan Supabase](CLOUD.md). Mode lokal tetap tersedia tanpa akun. Versi 
 Di Statistik, ketuk Rapor lengkap untuk melihat poster atau Ekspor PDF untuk mengunduh gambar rapor satu halaman. Tab Semua menampilkan kedua arus kas dengan fokus pada pengeluaran di poster. Pilih Pemasukan untuk rapor pemasukan. Ketuk kategori untuk melihat transaksi atau angka perubahan untuk membandingkan dua bulan penuh. Rata-rata memakai seluruh hari kalender, termasuk hari tanpa catatan. Transaksi berulang ikut dihitung.
 
 Ekspor tabel yang memuat jurnal tetap tersedia di Atur dan di bagian bawah Statistik. Font DM Serif Display tersedia offline dengan lisensi SIL OFL di vendor/dmserif.
+
+### Beranda dan Catatan
+Ketuk total pengeluaran untuk rincian kategori, jumlah catatan untuk daftar bulan pilihan, atau batang Senin–Minggu untuk melihat transaksi pengeluaran pada hari tersebut sepanjang bulan. Tombol mata menyembunyikan nominal di Beranda. Input manual tersedia lewat tombol +.
+
+Di Catatan, ketuk kepala tanggal untuk membuka atau menutup daftarnya. Angka harian adalah pemasukan dikurangi pengeluaran yang sesuai filter. Tampilan kalender membuka tanggal yang dipilih dalam daftar. Menu ••• memuat pilihan semua bulan, buka atau ciutkan semua hari, dan ekspor. Font Caveat disertakan untuk penggunaan offline dengan lisensi SIL OFL di vendor/caveat.

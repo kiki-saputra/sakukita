@@ -45,6 +45,7 @@ function render(){
 
  try{localStorage.sakukitaView=JSON.stringify({space,month,page})}catch{}
 styleApp()
+$('#profileBadge').textContent=Array.from(db.name.trim())[0]?.toLocaleUpperCase('id-ID')||'S'
 $('#period').innerHTML=`<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${tabs(['Pribadi','Keluarga'],space,'change')}</div><button onclick="shift(-1)">‹</button><button onclick="periodPick()">${label(month)} ▾</button><button onclick="shift(1)">›</button></div>${space?'<small>Ruang keluarga lokal · hanya di perangkat ini</small>':''}`
 const navigation=[
  [0,'Beranda','M3 10L12 2 21 10V21H15V14H9V21H3Z'],
@@ -58,8 +59,8 @@ $('nav').innerHTML=navigation.map(([id,title,path])=>`
  <button aria-label="${title}" class="${id===null?'cta':page===id?'on':''}" onclick="${id===null?(title==='Tambah'?'add()':'scanReceipt()'):'go('+id+')'}">
  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${id===null?'':title}</button>`).join('')
 let a=rows(),out=sum(a),limit=inherited(db.limits),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),daily=Array.from({length:days},(_,i)=>sum(a.filter(r=>+r.date.slice(8,10)===i+1))),values=mode===3?Array.from({length:6},(_,i)=>sum(rows(offset(i-5)))):mode===2?Array.from({length:5},(_,i)=>daily.slice(i*7,i*7+7).reduce((x,y)=>x+y,0)):mode?daily:daily.map((_,i)=>daily.slice(0,i+1).reduce((x,y)=>x+y,0))
-let budget=budgetPanel(a,limit,out)
-if(page===0)main.innerHTML=`<br><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em><h1>Halo, <i>${esc(db.name)}.</i></h1><section class=center><em>Sudah keluar · ${label(month)}</em> <button class=link onclick="db.hide=!db.hide;save()">◉</button><div class=big onclick="distribution()">${db.hide?'••••':money(out)} <small>Rincian kategori ⌄</small></div><hr>${budget}</section><div class=row><button class="feature yellow" onclick="edit()">✎<b>Catat cepat</b>Isi manual &nbsp; →</button><button class="feature purple" onclick="split()">▤<b>Split bill</b>Bagi rata &nbsp; →</button></div><button class="entry wide" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button><section><h2>Arus kas</h2><small>Pengeluaran · ${['akumulasi per hari','per hari','per 7 hari','6 bulan terakhir'][mode]}</small><br>${tabs(['Bulan ini','Harian','Mingguan','Bulanan'],mode,'trend')}${values.some(Boolean)?'<div class=bars>'+values.map(v=>'<div title="'+money(v)+'" style="height:'+100*v/Math.max(...values)+'%"></div>').join('')+'</div><small>Puncak '+money(Math.max(...values))+'</small>':'<p class=center>Belum ada data buat tren.</p>'}</section><em>${month===today.slice(0,7)?'Hari ini':'Bulan pilihan'}</em>${list(month===today.slice(0,7)?a.filter(r=>r.date.startsWith(today)):a)}`
+let budget=page===5?budgetPanel(a,limit,out):''
+if(page===0)main.innerHTML=homePage(a,out,limit,values)
 if(page===1)notesPage()
 if(page===4)main.innerHTML=statisticsPage(a)
 if(page===5)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+(salaryTab?salaryScreen():`<h1>Uang <i>kamu.</i></h1><div class=paper><em>Saldo sampai ${today}</em><div class=big>${money(totalOpening()+sum(rows(''),1)-sum(rows('')))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
@@ -243,14 +244,15 @@ function meter(name,total,limit){
  <small>${money(total)} dari ${money(limit)}</small>
  ${warning?'<strong>⚠ '+warning+'</strong>':''}</div>`
 }
-function budgetPanel(a,limit,out){
+function budgetPanel(a,limit,out,alertsOnly=false){
  let html=`<button class="wide entry" onclick="budgetEdit()"><span>Atur budget<small>${limit?'Sisa '+money(limit-out):'Total dan per kategori'}</small></span>›</button>`
- if(limit)html+=meter('Total',out,limit)
+ if(alertsOnly)html=''
+ else if(limit)html+=meter('Total',out,limit)
  for(const c of cats){
   const max=inherited(db.categories?.[c])
   if(!max)continue
   const spent=sum(a.filter(r=>r.cat===c))
-  if(page===5||spent>=max*.8)html+=meter(c,spent,max)
+  if(!alertsOnly||spent>=max*.8)html+=meter(c,spent,max)
  }
  return html
 }
@@ -311,20 +313,17 @@ function walletHistory(){
 }
 let filters={}
 function allMonths(){
- filters={query:filters.query,categoryFilter:filters.categoryFilter,all:true}
+ filters={query:filters.query,categoryFilter:filters.categoryFilter,grid:filters.grid,all:true}
  notesPage()
 }
 
 function notesPage(expanded=false){
  const categories=new Set([...cats,...inc,...db.rows.filter(r=>r.space===space).map(r=>r.cat)])
- main.innerHTML=`<h1>Catatan</h1>
- <div class="row tabs">
+ main.innerHTML=`<div id=filters>${journalTools(expanded)}
+ <section id=advanced ${expanded?'':'hidden'}>
+ <div class="row tabs periodScope">
  <button class="${filters.all?'':'active'}" onclick="go(1)">${label(month)}</button>
  <button id=allMonths class="${filters.all?'active':''}" onclick="allMonths()">Semua bulan</button></div>
- <div id=filters><div class=searchBar>
- <input type=search id=query aria-label="Cari catatan" placeholder="Cari catatan atau nominal" inputmode="search">
- <button id=toggleFilters aria-controls=advanced aria-expanded="${expanded}" onclick="togglePanel()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Filter<span id=filterCount></span></button></div>
- <section id=advanced ${expanded?'':'hidden'}>
  <label>Kategori<select id=categoryFilter><option value="">Semua kategori</option>${[...categories].map(c=>'<option>'+esc(c)+'</option>').join('')}</select></label>
  <div class=row><label>Dari<input id=from type=date min="1000-01-01" max="9999-12-31"></label><label>Sampai<input id=until type=date min="1000-01-01" max="9999-12-31"></label></div>
  <button class=link onclick="go(1)">Reset filter</button><button class=cta onclick="togglePanel()">Selesai</button></section></div>
@@ -356,7 +355,7 @@ function togglePanel(){
 function searchRows(){
  const {query='',categoryFilter='',from='',until=''}=filters
  const count=Number(!!categoryFilter)+Number(!!(from||until))
- $('#filterCount').textContent=count?' · '+count:''
+ $('#filterCount').textContent=count?' '+count:''
  $('#toggleFilters').classList.toggle('active',count>0)
  let first=from||month+'-01',last=until||month+'-'+dayOf(month,31)
  if(from&&!until&&from>last)last=from.slice(0,7)+'-'+dayOf(from.slice(0,7),31)
@@ -382,9 +381,11 @@ function searchRows(){
  found.sort((a,b)=>b.date.localeCompare(a.date))
  const other=filters.all?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
  const scope=filters.all?'Semua bulan':first+' – '+last
- results.innerHTML='<small>'+scope+' · '+found.length+' catatan</small>'+
-  (other?'<button class="link otherMonths" onclick="allMonths()">'+other+' catatan di luar periode · Lihat semua →</button>':'')+
-  (found.length?list(found):'<p>Tidak ada catatan yang cocok.</p>')
+ const scopeInfo=filters.all||count||term?`<small class=scopeInfo>${scope} · ${found.length} catatan</small>`:''
+ const outside=other?`<button class="link otherMonths" onclick="allMonths()">${other} catatan di luar periode · Lihat semua →</button>`:''
+ results.innerHTML=scopeInfo+(!found.length||count||term?outside:'')+
+  (found.length?journalDays(found,filters.grid):'<p>Tidak ada catatan yang cocok.</p>')+
+  (found.length&&!count&&!term?outside:'')
 }
 try{
  const view=JSON.parse(localStorage.sakukitaView||'null')

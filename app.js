@@ -40,7 +40,6 @@ choose(r?(kind?inc:cats).indexOf(r.cat):0)
 $('form').onsubmit=e=>{e.preventDefault();let date=$('#when').value;db.rows=db.rows.filter(x=>x.id!==id);db.rows.push({id:id||Date.now(),space,date,amount:+$('#amt').value,note:$('#note').value,kind,cat:(kind?inc:cats)[cat]});month=date.slice(0,7);d.close();save();if(page===0&&!date.startsWith(today))go(1)}
 }
 function erase(id){if(confirm('Hapus catatan?')){db.rows=db.rows.filter(r=>r.id!==id);d.close();save()}}
-function heard(s){let m=s.match(/([\d.]+)\s*(ribu|rb|juta|jt)?/i);edit(0,/gaji|masuk/i.test(s)?1:0,m?Number(m[1].replaceAll('.',''))*(m[2]?/^r/i.test(m[2])?1000:1000000:1):'',s)}
 function voice(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return pop('Suara tidak tersedia','Gunakan input manual.');let rec=new R;rec.lang='id-ID';rec.onresult=e=>heard(e.results[0][0].transcript);rec.onerror=()=>pop('Suara belum dikenali','Cek izin mikrofon atau gunakan input manual.');rec.start()}
 function profile(){pop('Profil','<input id=name maxlength=24 value="'+esc(db.name)+'"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#name').value.trim()||'Teman';d.close();save()}
@@ -48,3 +47,26 @@ function settings(){pop('Preferensi','<button class=wide onclick="profile()">Nam
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 render()
+function parseVoice(text){
+ const m=text.toLowerCase().match(/\d+(?:[.,]\d+)*(?:\s*(?:ribu|rb|juta|jt)\b)?/)
+ const [,digits,unit]=m?m[0].match(/^([\d.,]+)\s*([a-z]*)$/):['','','']
+ const number=/^\d{1,3}([.,]\d{3})+$/.test(digits)?digits.replace(/[.,]/g,''):digits.replace(',','.')
+ const amount=Math.round(Number(number)*(unit.startsWith('j')?1000000:unit?1000:1))||''
+ const rules=[
+ ['Gaji',/gaji|salary/i],['Bonus',/bonus/i],['Usaha',/omzet|hasil jual/i],
+ ['Parkir',/parkir/i],['Bensin',/bensin|pertalite|pertamax|spbu|bbm/i],
+ ['Kafe & Resto',/makan|bakso|nasi|warung|kopi|resto|sarapan|minum|ayam|jajan/i],
+ ['Transport',/ojek|grab|gojek|taksi|kereta|angkot/i],['Pulsa',/pulsa|paket data/i],
+ ['Minimarket',/alfamart|indomaret/i],['Belanja',/belanja|pasar/i],
+ ['Rumah',/listrik|kontrakan|sewa|kos\b/i],['Kesehatan',/obat|dokter|apotek/i],
+ ['Pendidikan',/sekolah|kuliah|spp/i],['Langganan',/langganan|netflix/i]]
+ const category=rules.find(([,pattern])=>pattern.test(text))?.[0]||'Lainnya'
+ const income=+(inc.slice(0,3).includes(category)||/pemasukan|pendapatan|uang masuk|terima uang/i.test(text))
+ return {amount,income,category}
+}
+function heard(text){
+ const {amount,income,category}=parseVoice(text)
+ edit(0,income,amount,text)
+ const options=income?inc:cats
+ choose(options.indexOf(options.includes(category)?category:'Lainnya'))
+}

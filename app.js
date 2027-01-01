@@ -37,7 +37,7 @@ function matchKey(r){
 function list(a){
  const counts=new Map()
  for(const r of a)counts.set(matchKey(r),(counts.get(matchKey(r))||0)+1)
- return a.map(r=>`<button class=entry onclick="edit(${r.id},0,'${r.virtual||""}')"><span>${esc(r.note||r.cat)}<small>${r.date.replace('T',' ')} · ${esc(r.cat)} · ${esc(walletName(r))}</small>${counts.get(matchKey(r))>1?'<small class="similar">Periksa · catatan serupa</small>':''}</span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||'<section class=center><div class=receipt>•‿•</div><p>Belum ada catatan.</p><button class=link onclick="add()">Mulai sekarang →</button></section>'}
+ return a.map(r=>`<button class=entry onclick="transactionDetail(${r.id},'${r.virtual||""}')"><span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${r.date.replace('T',' ')} · ${esc(r.cat)} · ${esc(walletName(r))}</small>${counts.get(matchKey(r))>1?'<small class="similar">Periksa · catatan serupa</small>':''}</span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||'<section class=center><div class=receipt>•‿•</div><p>Belum ada catatan.</p><button class=link onclick="add()">Mulai sekarang →</button></section>'}
 const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate
 const easing='cubic-bezier(.2,.75,.25,1)'
 let lastPage
@@ -117,6 +117,11 @@ function choose(i,expanded=false){
 function edit(id=0,k=0,virtual=''){
 let r=virtual?records(virtual).find(x=>x.id===id):db.rows.find(x=>x.id===id);kind=r?.kind??k
 pop(kind?'Berapa masuk?':'Berapa keluar?',transactionFields(r,virtual))
+const scan=r&&receiptInfo(r)
+if(scan){
+ $('#note').value=scan.memo
+ $('#note').insertAdjacentHTML('beforebegin',`<input id=txShop aria-label="Toko" placeholder="Toko" autocomplete="off" spellcheck="false" value="${esc(scan.shop)}">`)
+}
 if(motionAllowed())document.querySelector('dialog form').animate([{opacity:.5,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:170,easing})
 setKind(kind,r?(kind?inc:cats).indexOf(r.cat):0)
 showTemplates()
@@ -125,6 +130,13 @@ $('dialog form').onsubmit=e=>{
  const date=$('#when').value
  if(!validDate(date))return alert('Periksa tanggal dan jam.')
  const value={pocket:+$('#pocket').value,id:virtual?uid():id||uid(),space,date,amount:rupiahValue($('#amt')),note:$('#note').value,kind,cat:(kind?inc:cats)[cat]}
+ value.recordedAt=(!virtual&&r?.recordedAt)||(!r||virtual?iso(new Date()).slice(0,16):undefined)
+ if(scan){
+  const shop=$('#txShop').value.trim(),memo=value.note.trim()
+  value.receipt={...scan,shop,memo}
+  value.note=shop===scan.shop&&memo===scan.memo?r.note:
+   [shop,memo,scan.items.map(i=>[i.qty&&i.qty+' ×',i.name,!scan.separate&&money(i.amount)].filter(Boolean).join(' ')).join(', ')].filter(Boolean).join(' · ')
+ }
  if(!id){
   const matches=rows(date.slice(0,7)).filter(x=>matchKey(x)===matchKey(value))
   if(matches.length&&!confirm('Sudah ada '+matches.length+' catatan serupa pada '+date.slice(0,10)+' sebesar '+money(value.amount)+'. Pilih Batal untuk kembali tanpa menyimpan, atau OK jika ini transaksi berbeda.'))return

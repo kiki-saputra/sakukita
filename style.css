@@ -394,3 +394,31 @@ dialog:has(.smart) h2,.smart h3,.rsBottom strong{font:24px Rapor,Georgia,serif;m
 .rsBottom button:disabled{opacity:.5}
 .smart .row>strong,.slip .row>b,.rsBottom .row>small{flex:0 1 auto}
 .smart .row:has(>strong),.slip .row{justify-content:space-between}
+
+/* Transaction journal and detail */
+.noteItem>span:nth-child(2),.entry>span{min-width:0}
+.noteItem .txTitle,.entry .txTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600;line-height:1.35}
+dialog:has(#txDetail){padding:0 18px 18px}
+dialog:has(#txDetail) header{align-items:flex-start;margin-bottom:16px;border-bottom:1px solid var(--line)}
+dialog:has(#txDetail) header h2{font:24px/1.18 Rapor,Georgia,serif;margin:0;overflow-wrap:anywhere;min-width:0}
+dialog:has(#txDetail) header button{flex:none}
+dialog:has(#txDetail) small{font:11px/1.5 monospace;letter-spacing:1px;text-transform:uppercase}
+dialog:has(#txDetail) h2 small{margin:0 0 6px}
+.txAmount{background:#ffebbc;color:#301f18;border-radius:16px;padding:19px 6px;text-align:center;margin:0 0 8px;overflow-wrap:anywhere}
+.txAmount.income{background:#cbead6}
+.txAmount strong{font:clamp(30px,10vw,50px)/1.2 Rapor,Georgia,serif}
+.txAmount span{font-size:19px}
+.txAmount small{color:#745e48;margin-bottom:5px}
+.txField{display:grid;grid-template-columns:34% 1fr;gap:7px;align-items:center;border-bottom:1px solid var(--line);padding:15px 0;overflow-wrap:anywhere}
+.txBadge{background:var(--card);border:1px solid var(--line);border-radius:30px;padding:5px 10px;display:inline-block;max-width:100%;font-weight:500}
+#txDetail>small{margin-top:20px}
+#txDetail p,.txLines{white-space:pre-wrap;overflow-wrap:anywhere}
+#txDetail p{margin:6px 0 14px}
+.txPaper{padding:6px 13px 12px;margin:10px 0 16px;background:#fff1d6;color:#312721;border-radius:12px;mask:radial-gradient(5px at bottom,transparent 90%,black) bottom/10px 100% repeat-x}
+.txPaper div{display:flex;gap:8px;justify-content:space-between;padding:10px 0;font:13px/1.45 system-ui;overflow-wrap:anywhere}
+.txPaper b{flex:none;max-width:46%;font-weight:600;text-align:right}
+.txPaper div:last-child{border-top:1px dashed #a18c70;font-size:15px}
+#txDetail details{margin-bottom:12px;color:var(--sub)}
+dialog:has(#txDetail) footer{bottom:-18px;border-top:1px solid var(--line);padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#editTx{flex:1.7}
+#deleteTx{color:#ec8078}

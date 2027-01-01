@@ -52,7 +52,8 @@ function reviewScan(draft,source,text){
  <strong id=slipShop></strong><div id=slipDay></div>
  <div id=slipLines></div><div class=row><b>TOTAL</b><b id=slipTotal></b></div></div>
  <label>Toko<input id=rsShop maxlength=100 ${plain} value="${esc(draft.shop||'')}"></label>
- <label>Tanggal<input id=rsDay type=date required value="${draft.date}"></label>
+ <div class=row><label>Tanggal<input id=rsDay type=date required value="${draft.date}"></label>
+ <label>Jam transaksi<input id=rsTime type=time required value="${iso(new Date()).slice(11,16)}"></label></div>
  <small>Jika tanggal tidak terbaca, cek kembali tanggal hari ini.</small>
  <div class=row><label>Jenis<select id=rsKind><option>Pengeluaran</option><option>Pemasukan</option></select></label>${pocketPicker()}</div>
  <label>Kategori utama<select id=rsCat>${opts(cats)}</select></label>
@@ -85,7 +86,7 @@ function reviewScan(draft,source,text){
  }
  if(items.length)$('#rsOnly').onclick=()=>{
   if(!confirm('Gunakan total asli dan abaikan perubahan per barang?'))return
-  const keep=['#rsShop','#rsDay','#rsKind','#pocket','#rsCat','#rsNote'].map(id=>[id,$(id).value])
+  const keep=['#rsShop','#rsDay','#rsTime','#rsKind','#pocket','#rsCat','#rsNote'].map(id=>[id,$(id).value])
   reviewScan({...draft,items:[]},source,text)
   for(const [id,value] of keep){
    $(id).value=value
@@ -131,12 +132,14 @@ function reviewScan(draft,source,text){
   e.preventDefault()
   const {separate,chosen,total,shop,day,positives}=update()
   if($('#rsSave').disabled)return
-  const date=day+iso(new Date()).slice(10,16)
+  const date=day+'T'+$('#rsTime').value
   if(!validDate(date))return alert('Periksa tanggal.')
   const pocket=+$('#pocket').value
   if(!pockets().some(p=>p.id===pocket))return alert('Periksa dompet.')
   const note=$('#rsNote').value.trim()
-  const row=(amount,cat,detail)=>({amount,cat,space,pocket,date,kind:kindField.selectedIndex,repeat:false,
+  const stamp=receiptKey(draft.shop||shop,draft.date,draft.amount)
+  const recordedAt=iso(new Date()).slice(0,16)
+  const row=(amount,cat,detail,items)=>({recordedAt,receipt:{shop,memo:note,items,separate:!!separate,stamp},amount,cat,space,pocket,date,kind:kindField.selectedIndex,repeat:false,
    note:[shop,note,detail].filter(Boolean).join(' · ')})
   const label=x=>[x.qty&&x.qty+' ×',x.name].filter(Boolean).join(' ')
   let batch
@@ -147,15 +150,23 @@ function reviewScan(draft,source,text){
    batch=positives.map(x=>{
     cursor+=x.amount
     const next=Math.round(cursor/gross*total)
-    const value=row(next-allocated,x.cat,label(x))
+    const value=row(next-allocated,x.cat,label(x),[{...x,amount:next-allocated}])
     allocated=next
     return value
    })
    if(batch.some(x=>x.amount<=0))return alert('Diskon terlalu besar untuk dipisah. Simpan gabungan.')
-  }else batch=[row(total,category.value,chosen.map(x=>label(x)+' '+money(x.amount)).join(', '))]
+  }else batch=[row(total,category.value,chosen.map(x=>label(x)+' '+money(x.amount)).join(', '),chosen)]
   if(chosen.length&&total!==draft.amount&&!confirm('Total pilihan berbeda dari struk. Simpan '+money(total)+'?'))return
   const existing=new Set(rows(day.slice(0,7)).map(matchKey))
-  if(batch.some(x=>existing.has(matchKey(x)))&&!confirm('Catatan serupa sudah ada. Tetap simpan?'))return
+  const duplicate=db.rows.some(r=>{
+   if(r.space!==space||r.kind!==kindField.selectedIndex)return false
+   if(r.receipt?.stamp===stamp)return true
+   const old=receiptInfo(r)
+   return old&&(receiptKey(old.shop,r.date.slice(0,10),r.amount)===stamp||
+    (!r.receipt&&old.separate&&old.shop.toLowerCase()===shop.toLowerCase()&&r.date.startsWith(day)&&
+     chosen.some(i=>i.name===old.items[0]?.name&&i.amount===r.amount)))
+  })
+  if((duplicate||batch.some(x=>existing.has(matchKey(x))))&&!confirm('Catatan serupa sudah ada. Tetap simpan?'))return
   for(const x of batch)db.rows.push({...x,id:uid()})
   if(!persist())return
   form.onsubmit=null

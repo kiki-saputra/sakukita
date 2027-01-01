@@ -125,9 +125,9 @@ function journalItem(r,similar){
  const index=(r.kind?inc:cats).indexOf(r.cat)
  const icon=(r.kind?['💼','🎁','🏪','🎁','＋']:icons)[index]||'•'
  const color=r.kind?'#a6d4b6':reportColors[Math.max(index,0)%reportColors.length]
- return `<button class=noteItem onclick="edit(${r.id},0,'${r.virtual||''}')">
+ return `<button class=noteItem onclick="transactionDetail(${r.id},'${r.virtual||''}')">
   <span class=noteIcon style="background:${color}">${icon}</span>
-  <span>${esc(r.note||r.cat)}<small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(walletName(r))}</small>
+  <span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(walletName(r))}</small>
    ${similar?'<small class=similar>Periksa · catatan serupa</small>':''}</span>
   <b class="${r.kind?'positive':''}">${r.kind?'+':'−'}${money(r.amount)}</b>
  </button>`

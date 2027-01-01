@@ -48,6 +48,7 @@ function refreshDay(){
 document.addEventListener('visibilitychange',refreshDay)
 setInterval(refreshDay,60000)
 function render(){
+ bulk.reset()
  if(appLock.deferRender())return
  today=iso(new Date()).slice(0,10)
  const oldTab=$('nav .on')?.getBoundingClientRect().left
@@ -387,6 +388,7 @@ function togglePanel(){
  effect.onfinish=()=>{if(button.getAttribute('aria-expanded')==='false')panel.hidden=true}
 }
 function searchRows(){
+ bulk.reset()
  const {query='',categoryFilter='',from='',until=''}=filters
  const count=Number(!!categoryFilter)+Number(!!(from||until))
  $('#filterCount').textContent=count?' '+count:''
@@ -413,6 +415,7 @@ function searchRows(){
   }
  }
  found.sort((a,b)=>b.date.localeCompare(a.date))
+ if(!filters.grid)bulk.bind(found)
  const other=filters.all?0:history().filter(r=>matches(r)&&(r.date.slice(0,10)<first||r.date.slice(0,10)>last)).length
  const scope=filters.all?'Semua bulan':first+' – '+last
  const scopeInfo=filters.all||count||term?`<small class=scopeInfo>${scope} · ${found.length} catatan</small>`:''

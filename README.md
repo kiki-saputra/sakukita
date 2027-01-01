@@ -76,3 +76,6 @@ Kunci berlaku untuk seluruh akun di profil browser ini. Sesi baru selalu terkunc
 PIN menggunakan PBKDF2-SHA-256 dengan 600.000 iterasi dan salt acak 16 byte. WebAuthn meminta autentikator platform dengan verifikasi pengguna wajib. Perangkat menentukan metode verifikasi, termasuk kemungkinan kode layar. Kunci publik, ID kredensial, salt, hash PIN dan pembatasan percobaan hanya disimpan lokal, terpisah dari data transaksi, backup dan sinkronisasi SakuKita. Pengelola kredensial sistem dapat memiliki pengaturan sinkronisasi sendiri.
 
 Ini kunci tampilan, bukan enkripsi. Pengguna yang memiliki akses ke penyimpanan browser tetap bisa membaca atau mengubah data. HTTPS dan Web Crypto diperlukan. Tidak ada pemulihan PIN lewat email. Simpan PIN dan cadangan JSON dengan aman. Menghapus penyimpanan situs juga dapat menghapus data lokal.
+
+## Pilih beberapa catatan
+Di daftar Catatan, tekan lama satu baris atau buka **••• → Pilih beberapa catatan**. Ketuk baris untuk memilih atau melepasnya. **Pilih semua** mencakup seluruh hasil filter, termasuk hari yang diciutkan. Edit hanya mengubah kolom yang diisi. Nominal diterapkan per transaksi. Pengulangan bulanan bisa diubah atau dilewati untuk bulan yang dipilih. Memilih transaksi awal berulang memerlukan persetujuan tambahan karena memengaruhi pengulangan otomatisnya. Menghapus pembayaran membuka kembali tagihannya.

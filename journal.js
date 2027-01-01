@@ -88,6 +88,7 @@ function setJournalView(grid){
 }
 function journalOptions(){
  pop('Opsi catatan',`
+ ${filters.grid?'':'<button class=wide onclick="d.close();bulk.start()">Pilih beberapa catatan</button>'}
  <button class=wide onclick="d.close();allMonths()">Semua bulan</button>
  <button class=wide onclick="d.close();go(1)">Kembali ke ${label(month)}</button>
  ${filters.grid?'':`<button class=wide onclick="foldJournal(false)">Ciutkan semua hari</button>
@@ -125,7 +126,7 @@ function journalItem(r,similar){
  const index=(r.kind?inc:cats).indexOf(r.cat)
  const icon=(r.kind?['💼','🎁','🏪','🎁','＋']:icons)[index]||'•'
  const color=r.kind?'#a6d4b6':reportColors[Math.max(index,0)%reportColors.length]
- return `<button class=noteItem onclick="transactionDetail(${r.id},'${r.virtual||''}')">
+ return `<button class=noteItem data-record="${r.id}@${r.virtual||''}" onclick="transactionDetail(${r.id},'${r.virtual||''}')">
   <span class=noteIcon style="background:${color}">${icon}</span>
   <span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(walletName(r))}</small>
    ${similar?'<small class=similar>Periksa · catatan serupa</small>':''}</span>

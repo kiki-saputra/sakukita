@@ -422,3 +422,38 @@ dialog:has(#txDetail) h2 small{margin:0 0 6px}
 dialog:has(#txDetail) footer{bottom:-18px;border-top:1px solid var(--line);padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #editTx{flex:1.7}
 #deleteTx{color:#ec8078}
+
+/* Journal selection */
+#results .noteItem{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y pinch-zoom;scroll-margin-block:86px 110px}
+#results .noteItem[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 13%,var(--card))}
+#results .noteItem[aria-pressed=true] .noteIcon{background:var(--blue)!important;color:#101722;font-size:0}
+#results .noteItem[aria-pressed=true] .noteIcon:before{content:"✓";font:bold 21px system-ui}
+body:has(#bulkMode) nav{visibility:hidden}
+body:has(#bulkMode) #period{position:static}
+.bulkHead,.bulkFoot{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--bg);z-index:8;box-shadow:0 5px 24px #0003}
+.bulkHead{top:0;width:min(100%,550px);padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
+.bulkHead strong{font:clamp(16px,5vw,23px) Rapor,Georgia,serif;flex:1}
+.bulkHead button{font-size:14px;padding:11px;min-height:44px}
+.bulkFoot{width:min(95%,522px);bottom:max(12px,env(safe-area-inset-bottom));border:1px solid var(--line);padding:9px;border-radius:24px}
+.bulkFoot button{min-height:52px}
+#bulkDelete{display:grid;place-items:center;color:#ed8276;padding-inline:17px}
+#bulkEdit{flex:1;font-weight:600}
+dialog:has(#bulkForm){margin:auto auto 0;border-radius:25px 25px 0 0;width:min(100%,520px);padding-top:8px}
+dialog:has(#bulkForm):before{content:"";display:block;width:48px;height:4px;border-radius:8px;background:var(--sub);margin:auto}
+dialog:has(#bulkForm) header{padding-top:12px}
+dialog:has(#bulkForm) h2{margin:0;font:25px Rapor,Georgia,serif}
+dialog:has(#bulkForm) h2 small{font:12px monospace;letter-spacing:2px;color:var(--blue);margin-bottom:6px}
+#bulkForm>p{font-size:14px;color:var(--sub);margin-top:0}
+#bulkForm input,#bulkForm select{color:var(--ink);font-size:16px;max-width:100%}
+#bulkForm summary{padding:10px 0 16px;color:var(--blue);cursor:pointer}
+#bulkForm footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#bulkForm footer button{padding-inline:6px}
+#bulkForm .check input{flex:none}
+#bulkApply{flex:2}
+#bulkApply.danger{background:#ffa79c;color:#40100b}
+#bulkApply:disabled{opacity:.45}
+body:has(#bulkMode) :is(#filters,#period,.otherMonths){opacity:.42}
+#results .noteItem{-webkit-tap-highlight-color:transparent}
+#bulkForm summary{-webkit-tap-highlight-color:transparent}
+#bulkForm input{scroll-margin-bottom:95px}
+#bulkForm input:invalid:not(:placeholder-shown){border-color:#ec8078}

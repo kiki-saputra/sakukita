@@ -1,0 +1,77 @@
+import http.server,threading,sys,json
+from playwright.sync_api import sync_playwright
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for width in [320,390,430]:
+  t=b.new_page(viewport=dict(width=width,height=800),is_mobile=True,has_touch=True)
+  t.set_default_timeout(10000)
+  errors=[]
+  t.on('pageerror',lambda e:errors.append(str(e)))
+  t.goto('http://localhost:%s/'%server.server_port)
+  t.wait_for_function('!!navigator.serviceWorker.controller')
+  t.context.set_offline(True)
+  t.reload();t.context.set_offline(False)
+  E=t.evaluate
+  E("""month='2026-09';db.rows=[1,2,3].map(id=>({space,id,amount:id*1000,note:'Catatan '+id,cat:id===2?'Gaji':'Belanja',kind:id===2?1:0,date:'2026-09-0'+id+'T12:15'}));save();go(1)""")
+  def item(i):return t.locator('[data-record="'+i+'"]')
+  def hold(i):
+   el=item(i)
+   el.scroll_into_view_if_needed()
+   rect=el.bounding_box()
+   xy=dict(x=rect['x']+25,y=rect['y']+25)
+   c=t.context.new_cdp_session(t)
+   c.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[xy]))
+   t.wait_for_timeout(560)
+   c.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+   t.wait_for_timeout(150)
+   c.detach()
+   assert t.inner_text('#bulkCount')=='1 dipilih'
+  hold('3@')
+  item('2@').tap()
+  assert t.inner_text('#bulkCount')=='2 dipilih'
+  if width==390:t.screenshot(path='/tmp/selection38.png')
+  t.tap('#bulkEdit')
+  assert t.is_disabled('#bulkApply')
+  t.select_option('select[name=cat0]',label='Rumah')
+  t.select_option('select[name=wallet]',value='0')
+  t.fill('input[name=clock]','15:45')
+  t.tap('#bulkForm summary')
+  t.fill('#bulkAmount','15000')
+  assert t.input_value('#bulkAmount')=='15.000'
+  if width==390:t.screenshot(path='/tmp/edit38.png',animations='disabled')
+  t.tap('#bulkApply')
+  assert E("db.rows[0].amount===1000&&db.rows[1].cat==='Gaji'&&db.rows[2].cat==='Rumah'&&db.rows.slice(1).every(x=>x.date.endsWith('15:45')&&x.amount===15000)")
+  hold('2@')
+  item('3@').tap()
+  t.tap('#bulkDelete')
+  t.tap('#bulkForm footer button:first-child')
+  assert E('db.rows.length===3')
+  t.tap('#bulkDelete')
+  t.tap('#bulkApply')
+  assert E('db.rows.length===1&&db.rows[0].id===1')
+  item('1@').tap()
+  t.wait_for_selector('#txDetail')
+  E("d.close();db.rows[0].repeat=true;month='2026-10';save();go(1)")
+  hold('1@2026-10')
+  t.tap('#bulkEdit')
+  t.fill('#bulkForm input[name=day]','2026-10-08')
+  t.tap('#bulkApply')
+  assert E("records('2026-10').length===1&&records('2026-10')[0].date.startsWith('2026-10-08')&&records('2026-11')[0].date.startsWith('2026-11-01')")
+  t.reload()
+  assert E("records('2026-10').length===1")
+  assert not errors,errors
+  print('OK',width)
+  E("month='2026-09';go(1)")
+  t.tap('.journalMenu')
+  t.tap('button:text("Pilih beberapa catatan")')
+  t.tap('#bulkAll')
+  t.tap('#bulkDelete')
+  assert t.is_disabled('#bulkApply')
+  t.tap('#bulkForm footer button:first-child')
+  t.tap('#bulkExit')
+  assert E("validData(db)&&db.rows.length===2")
+  assert not errors,errors

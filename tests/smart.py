@@ -81,3 +81,16 @@ with sync_playwright() as p:
    E("late({amount:20000,items:[]})")
    assert t.input_value('#rsAmount')=='12.345'
   assert not errors,errors
+  E("""window.trials=0;cloud.scan=async(img,signal,compare)=>{
+   if(compare)trials++
+   return {model:'gemini-test',direct:{ms:2200,error:'HTTP 429'},router:{ms:1260,draft:{amount:37000,items:[],shop:'ABC',date:today}}}}
+   scanConsent('test','remember');scanReceipt()""")
+  t.select_option('#reader','compare')
+  t.set_input_files('#gallery','icon-192.png')
+  assert E('trials===0')
+  t.click('#runCompare')
+  t.wait_for_selector('#compareResults')
+  assert E('trials===1') and 'HTTP 429' in t.inner_text('#compareResults')
+  t.click('#compareResults section button')
+  assert t.input_value('#rsAmount')=='37.000'
+  assert not errors,errors

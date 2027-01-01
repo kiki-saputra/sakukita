@@ -173,3 +173,58 @@ function reviewScan(draft,source,text,retry){
   go(1)
  }
 }
+
+// Comparing providers always requires a fresh choice, even with saved Gemini consent.
+function compareConsent(file,key){
+ pop('Bandingkan dua jalur?',`<p>Foto yang sama dikirim melalui Supabase ke Google langsung dan lewat OpenRouter ke penyedia Gemini. Dua permintaan ini bisa memakai kuota atau kredit berbayar.</p>
+ <p>Gunakan struk contoh tanpa data pribadi. Pemrosesan dan penyimpanan mengikuti kebijakan masing-masing penyedia. Izin hanya untuk uji ini.</p>
+ <button class="wide cta" id=runCompare>Setuju dan uji sekali</button>
+ <button class=wide onclick="scanReceipt()">Batal</button>`)
+ $('#runCompare').onclick=async()=>{
+  const status=scanProgress()
+  const active=()=>status.isConnected&&d.open
+  const control=new AbortController()
+  const start=performance.now()
+  const timer=setInterval(()=>{
+   if(!active()||performance.now()-start>=42000){
+    control.abort()
+    clearInterval(timer)
+   }else status.textContent='Menguji dua jalur · '+Math.floor((performance.now()-start)/1000)+' detik'
+  },1000)
+  try{
+   const canvas=await receiptCanvas(file)
+   const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84))
+   if(!active())return
+   if(!image)throw Error('IMAGE')
+   if(!key||key!==cloud.scanKey())throw Error('LOGIN')
+   const result=await cloud.scan(image,control.signal,true)
+   if(!active()||key!==cloud.scanKey())return
+   pop('Hasil uji scan',`<div class=smart id=compareResults>
+    <small>${esc(result.model)} · Waktu dari Supabase sampai jawaban diterima. Unggah dari HP tidak dihitung.</small>
+    <p>Cocokkan total dan barang dengan struk. Satu uji belum cukup untuk menilai kestabilan.</p>
+    <button class=wide onclick="scanReceipt()">Kembali ke scan</button></div>`)
+   for(const [name,r] of [['Google langsung',result.direct],['OpenRouter',result.router]]){
+    const card=document.createElement('section')
+    const seconds=(r.ms/1000).toLocaleString('id-ID',{maximumFractionDigits:2})
+    card.innerHTML=`<h3>${name} · ${seconds} dtk</h3>`
+    try{
+     const draft=geminiDraft(r.draft)
+     card.insertAdjacentHTML('beforeend',`<p>${money(draft.amount)} · ${draft.items.length} baris</p>
+      <small>${esc(draft.shop)} · ${esc(r.draft.date||'Tanggal kosong')}${draft.mismatch?' · Periksa selisih':''}</small>
+      <details><summary>Rincian</summary><pre>${esc(draft.lines)}</pre></details>
+      <button class=wide>Pakai hasil ini</button>`)
+     card.querySelector('button').onclick=()=>reviewScan(draft,name,draft.lines)
+    }catch{
+     card.insertAdjacentHTML('beforeend','<p>'+esc(r.error||'Hasil tidak lengkap')+'</p>')
+    }
+    $('#compareResults').lastElementChild.before(card)
+   }
+  }catch(error){
+   if(!active())return
+   const message=error.message==='ROUTER_KEY'?'Tambahkan OPENROUTER_API_KEY di Supabase.':
+    error.message==='MODEL'?'Periksa COMPARE_MODEL di Supabase.':
+    ['FUNCTION','NETWORK'].includes(error.message)?'Periksa koneksi dan pastikan fungsi compare-receipt sudah dipasang.':scanProblem(error)
+   pop('Uji belum berhasil',`<p>${esc(message)}</p><button class=wide onclick="scanReceipt()">Kembali ke scan</button>`)
+  }finally{clearInterval(timer)}
+ }
+}

@@ -27,3 +27,14 @@ Coba scan ulang. Kode lama hanya memberi pesan umum 502. Versi ini menampilkan a
 ## Smart Scan v33
 
 Setujui pengiriman foto sekali atau ingat izin 90 hari per akun dan profil browser. Cabut izin melalui Atur → Privasi Smart Scan. OCR lokal tidak mengirim foto. Catatan tersimpan mengikuti mekanisme backup dan sinkronisasi biasa. Jika sudah memakai fungsi v32 dengan model yang bekerja, tidak perlu deploy ulang.
+
+## Uji Google langsung dan OpenRouter di v35
+
+Fitur opsional ini memerlukan fungsi baru. Scan biasa tetap memakai scan-receipt tanpa perubahan.
+
+1. Cek biaya dan buat kunci khusus dengan batas kredit di [OpenRouter](https://openrouter.ai/settings/keys).
+2. Tambahkan `OPENROUTER_API_KEY` di Supabase → Edge Functions → Secrets. Gunakan proyek yang sudah memiliki `RECEIPT_USER_ID` dan `GEMINI_API_KEY`. Jangan kirim kunci ke chat atau masukkan ke GitHub.
+3. Di Edge Functions → Deploy a new function → Via Editor, buat `compare-receipt` dengan isi [index.ts pembanding](supabase/functions/compare-receipt/index.ts). Pertahankan fungsi lama.
+4. Kedua jalur meminta gemini-3.5-flash-lite. Jika model tidak tersedia di salah satu akun, atur secret COMPARE_MODEL ke ID Gemini yang tersedia pada keduanya dan mendukung gambar serta JSON schema. Gunakan ID tanpa awalan google/. Pengaturan ini terpisah dari GEMINI_MODEL untuk scan biasa.
+5. Saat login dan online, buka Scan struk → Metode scan → Uji Google vs OpenRouter. Pilih struk contoh tanpa informasi pribadi. Setiap persetujuan menjalankan dua permintaan yang bisa berbayar. Foto dikirim ke Google serta ke OpenRouter dan penyedia modelnya. Kebijakan retensi masing-masing berlaku.
+6. Kedua permintaan berjalan paralel. Hasil tampil setelah keduanya selesai atau mencapai batas waktu 30 detik per penyedia. Waktu dihitung dari Supabase hingga jawaban diproses, tanpa unggahan HP. Periksa juga akurasi barang dan total. Bandingkan beberapa struk jika anggaran memungkinkan. Satu hasil tidak memastikan jalur tercepat. Tidak ada pergantian otomatis.

@@ -472,7 +472,7 @@ function geminiDraft(data){
 function scanReceipt(){
  const online=cloud.canScan()
  pop('Scan struk',`<p>Foto struk dengan posisi lurus dan pencahayaan cukup.</p>
- ${online?'<label>Metode scan<select id=reader><option value=ai>Gemini</option><option value=local>OCR lokal</option></select></label>':''}
+ ${online?'<label>Metode scan<select id=reader><option value=ai>Gemini</option><option value=local>OCR lokal</option><option value=compare>Uji Google vs OpenRouter</option></select></label>':''}
  <p id=privacy></p>
  <button class="wide cta" id=shoot>Foto langsung</button>
  <input hidden type=file accept="image/*" capture="environment" id=camera>
@@ -481,7 +481,9 @@ function scanReceipt(){
  <p role=status id=scanStatus>Periksa hasil sebelum menyimpan.</p>
  <button class="wide link" onclick="edit()">Isi manual</button>`)
  const reader=$('#reader')
- const explain=()=>$('#privacy').textContent=reader?.value==='ai'
+ const explain=()=>$('#privacy').textContent=reader?.value==='compare'
+  ?'Uji opsional. Perlu fungsi compare-receipt dan kunci OpenRouter di Supabase. Dua permintaan bisa dikenai biaya.'
+  :reader?.value==='ai'
   ?'Foto yang kamu pilih akan dikirim melalui Supabase ke Google Gemini. Tutupi informasi sensitif dulu. Jika gagal, OCR lokal akan dicoba.'
   :'Foto diproses di perangkat.'+(online?'':' Gemini memerlukan internet dan login cloud.')
  if(reader)reader.onchange=explain
@@ -494,6 +496,7 @@ function scanReceipt(){
    if(!file)return
    field.value=''
    const key=cloud.scanKey()
+   if(reader?.value==='compare')return compareConsent(file,key)
    const useAI=reader?.value==='ai'&&navigator.onLine&&!!key
    if(useAI&&!scanConsent(key))askScan(key,ai=>readPhoto(file,ai,key))
    else readPhoto(file,useAI,key)
@@ -563,16 +566,7 @@ async function readPhoto(file,useAI,key){
  },online?42000:20000)
  let ready
  try{
-  const photo=await createImageBitmap(file)
-  const canvas=document.createElement('canvas')
-  const scale=Math.min(2000/Math.max(photo.width,photo.height),2)
-  canvas.width=photo.width*scale
-  canvas.height=photo.height*scale
-  const ctx=canvas.getContext('2d')
-  ctx.fillStyle='white'
-  ctx.fillRect(0,0,canvas.width,canvas.height)
-  ctx.drawImage(photo,0,0,canvas.width,canvas.height)
-  photo.close()
+  const canvas=await receiptCanvas(file)
   if(!active())return
   function startLocal(){
    if(local||!active())return local
@@ -618,4 +612,18 @@ async function readPhoto(file,useAI,key){
    showLocal(ready)
   }
  }
+}
+
+async function receiptCanvas(file){
+  const photo=await createImageBitmap(file)
+  const canvas=document.createElement('canvas')
+  const scale=Math.min(2000/Math.max(photo.width,photo.height),2)
+  canvas.width=photo.width*scale
+  canvas.height=photo.height*scale
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(photo,0,0,canvas.width,canvas.height)
+  photo.close()
+  return canvas
 }

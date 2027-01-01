@@ -12,8 +12,8 @@ function render(){
 document.body.classList.toggle('light',!!db.light)
 $('#period').innerHTML=`<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${tabs(['Pribadi','Keluarga'],space,'change')}</div><button onclick="shift(-1)">‹</button><button onclick="periodPick()">${label(month)} ▾</button><button onclick="shift(1)">›</button></div>${space?'<small>Ruang keluarga lokal · hanya di perangkat ini</small>':''}`
 $('nav').innerHTML=['Beranda','Catatan','','','Statistik','Budgeting'].map((x,i)=>`<button aria-label="${x|| (i===2?'Tambah':'Suara')}" class="${x?page===i?'on':'':'cta'}" onclick="${x?'go('+i+')':i===2?'add()':'voice()'}"><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="${['M3 10L12 2 21 10V21H15V14H9V21H3Z','M5 3H19V22L15 19 12 22 9 19 5 22ZM9 8H15M9 12H13','M4 12H20M12 4V20','M9 6A3 3 0 0 1 15 6V12A3 3 0 0 1 9 12ZM5 11A7 7 0 0 0 19 11M12 18V22','M5 20V11M12 20V4M19 20V8','M2 5H22V19H2ZM2 6L12 14 22 6'][i]}"/></svg>${x}</button>`).join('')
-let a=rows(),out=sum(a),income=sum(a,1),limit=db.limits[key()]||0,prev=sum(rows(offset(-1))),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),daily=Array.from({length:days},(_,i)=>sum(a.filter(r=>+r.date.slice(8,10)===i+1))),values=mode===3?Array.from({length:6},(_,i)=>sum(rows(offset(i-5)))):mode===2?Array.from({length:5},(_,i)=>daily.slice(i*7,i*7+7).reduce((x,y)=>x+y,0)):mode?daily:daily.map((_,i)=>daily.slice(0,i+1).reduce((x,y)=>x+y,0))
-let budget=`<button class="wide entry" onclick="budgetEdit()"><span>${limit?'Sisa anggaran':'Atur budget'}<small>${limit?money(limit-out):'Belum diatur'}</small></span>›</button>${limit?'<progress value="'+out+'" max="'+limit+'"></progress>':''}`
+let a=rows(),out=sum(a),income=sum(a,1),limit=inherited(db.limits),prev=sum(rows(offset(-1))),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),daily=Array.from({length:days},(_,i)=>sum(a.filter(r=>+r.date.slice(8,10)===i+1))),values=mode===3?Array.from({length:6},(_,i)=>sum(rows(offset(i-5)))):mode===2?Array.from({length:5},(_,i)=>daily.slice(i*7,i*7+7).reduce((x,y)=>x+y,0)):mode?daily:daily.map((_,i)=>daily.slice(0,i+1).reduce((x,y)=>x+y,0))
+let budget=budgetPanel(a,limit,out)
 if(page===0)main.innerHTML=`<br><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em><h1>Halo, <i>${esc(db.name)}.</i></h1><section class=center><em>Sudah keluar · ${label(month)}</em> <button class=link onclick="db.hide=!db.hide;save()">◉</button><div class=big onclick="distribution()">${db.hide?'••••':money(out)} <small>Rincian kategori ⌄</small></div><hr>${budget}</section><div class=row><button class="feature yellow" onclick="edit()">✎<b>Catat cepat</b>Isi manual &nbsp; →</button><button class="feature purple" onclick="split()">▤<b>Split bill</b>Bagi rata &nbsp; →</button></div><section><h2>Arus kas</h2><small>Pengeluaran · ${['akumulasi per hari','per hari','per 7 hari','6 bulan terakhir'][mode]}</small><br>${tabs(['Bulan ini','Harian','Mingguan','Bulanan'],mode,'trend')}${values.some(Boolean)?'<div class=bars>'+values.map(v=>'<div title="'+money(v)+'" style="height:'+100*v/Math.max(...values)+'%"></div>').join('')+'</div><small>Puncak '+money(Math.max(...values))+'</small>':'<p class=center>Belum ada data buat tren.</p>'}</section><em>${month===today.slice(0,7)?'Hari ini':'Bulan pilihan'}</em>${list(month===today.slice(0,7)?a.filter(r=>r.date.startsWith(today)):a)}`
 if(page===1){main.innerHTML='<h1>Catatan</h1><input placeholder="Cari catatan atau kategori" oninput="searchRows(this.value)"><div id=results></div>';searchRows('')}
 if(page===4)main.innerHTML=tabs(['Semua','Pengeluaran','Pemasukan'],filter,'stats')+`<section class=paper><h1>Rapor ${label(month)}</h1><small>${a.length} catatan</small><hr><div class=center>${filter===2?'Pemasukan':'Pengeluaran'}<div class=big>${money(filter===2?income:out)}</div></div><hr>${filter?'':'Pemasukan '+money(income)+'<br>Selisih '+money(income-out)}</section>${breakdown(filter===2?1:0)}<section><h2>Bulan ini vs bulan lalu</h2>Pengeluaran bulan lalu · ${money(prev)}<p>Perubahan ${money(out-prev)}</p></section><section><h2>Perkiraan 3 bulan</h2><h2>${money(prev*3)}</h2><small>Jika tiap bulan sama dengan bulan lalu.</small></section>`
@@ -26,7 +26,6 @@ function breakdown(k){let m=new Map;for(let r of rows())if(r.kind===k)m.set(r.ca
 function distribution(){pop('Habisnya ke mana?',breakdown(0))}
 function number(title,n,fn){pop(title,'<form><input type=number required min=0 value="'+n+'"><button class="cta wide">Simpan</button></form>');$('form').onsubmit=e=>{e.preventDefault();fn(+e.target[0].value);d.close();save()}}
 function wallet(){number('Saldo awal',db.wallet[space],v=>db.wallet[space]=v)}
-function budgetEdit(){number('Anggaran bulanan',db.limits[key()]||0,v=>db.limits[key()]=v)}
 function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=number min=1></label><label>Jumlah orang<input id=count type=number value=2 min=1></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=+$('#total').value;$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
 function add(){pop('Mau catat apa?','<button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class=wide onclick="voice()">Catat lewat suara</button>')}
 function choose(i){cat=i;$('#categories').innerHTML=(kind?inc:cats).map((x,j)=>`<button type=button class="${cat===j?'chosen':''}" onclick="choose(${j})"><b style="background:${['#c0dfce','#ffab93','#ffe095','#b9d6ef','#ddc3ef'][j%5]}">${kind?'＋':icons[j]}</b>${x}</button>`).join('')}
@@ -91,7 +90,7 @@ const collection=(xs,test)=>Array.isArray(xs)&&xs.every(x=>object(x)&&positive(x
 const limitsOK=x=>object(x)&&Object.entries(x).every(([k,v])=>validKey(k)&&Number.isSafeInteger(v)&&v>=0)
 function validData(x){
  return object(x)&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
- Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&
+ Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&(!("categories" in x)||object(x.categories)&&Object.entries(x.categories).every(([c,v])=>cats.includes(c)&&limitsOK(v)))&&
  collection(x.rows,r=>repeatOK(r)&&['payment','occurrence'].every(k=>!(k in r)||validRef(r[k]))&&spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
  collection(x.bills,b=>repeatOK(b)&&typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')
 }
@@ -176,5 +175,44 @@ function removeBill(id){
  const b=db.bills.find(x=>x.id===id)
  if(!confirm(b.repeat?'Hapus jadwal bulanan ini untuk semua bulan? Pengeluaran tetap tersimpan.':'Hapus tagihan? Pengeluaran tetap tersimpan.'))return
  db.bills=db.bills.filter(x=>x.id!==id);save()
+}
+function inherited(table={}){
+ const period=Object.keys(table).filter(k=>k[0]===String(space)&&k<=key()).sort().pop()
+ return table[period]||0
+}
+function meter(name,total,limit){
+ const ratio=total/limit
+ const warning=ratio>=1?'Batas 100% tercapai':ratio>=.8?'Sudah mencapai 80%':''
+ return `<div class="meter ${ratio>=1?'over':ratio>=.8?'near':''}">
+ <b>${name}</b> · ${Math.floor(ratio*100)}%
+ <progress max="${limit}" value="${total}"></progress>
+ <small>${money(total)} dari ${money(limit)}</small>
+ ${warning?'<strong>⚠ '+warning+'</strong>':''}</div>`
+}
+function budgetPanel(a,limit,out){
+ let html=`<button class="wide entry" onclick="budgetEdit()"><span>Atur budget<small>${limit?'Sisa '+money(limit-out):'Total dan per kategori'}</small></span>›</button>`
+ if(limit)html+=meter('Total',out,limit)
+ for(const c of cats){
+  const max=inherited(db.categories?.[c])
+  if(!max)continue
+  const spent=sum(a.filter(r=>r.cat===c))
+  if(page===5||spent>=max*.8)html+=meter(c,spent,max)
+ }
+ return html
+}
+function budgetEdit(){
+ pop('Budget '+label(month),`<form><label>Jenis anggaran<select id=category><option value="">Total bulanan</option>${cats.map(c=>'<option>'+c+'</option>').join('')}</select></label>
+ <label>Batas rupiah<input type=number id=cap required min=0 max=999999999999></label>
+ <small>Berlaku mulai bulan ini sampai ada perubahan berikutnya. Isi 0 untuk menonaktifkan.</small>
+ <button class="wide cta">Simpan</button></form>`)
+ const sel=$('#category')
+ sel.onchange=()=>$('#cap').value=inherited(sel.value?db.categories?.[sel.value]:db.limits)
+ sel.onchange()
+ $('form').onsubmit=e=>{
+  e.preventDefault()
+  const table=sel.value?((db.categories??={})[sel.value]??={}):db.limits
+  table[key()]=+$('#cap').value
+  d.close();save()
+ }
 }
 render()

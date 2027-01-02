@@ -74,7 +74,8 @@ function reviewScan(draft,source,text){
  <details><summary>Bagi tagihan</summary><label>Jumlah orang<input type=number id=rsPeople value=2 min=1 step=1></label><p id=rsShare></p></details>
  <button type=button class="wide link" onclick="scanReceipt()">Scan ulang</button>
  <div class=rsBottom><div class=row><small>Total dipilih</small><strong id=rsTotal></strong></div>
- <button class="wide cta" id=rsSave></button></div></form>`)
+ <small id=rsHint role=status hidden></small>
+ <button class="wide cta" id=rsSave aria-describedby=rsHint></button></div></form>`)
  const form=$('#reviewScan'),category=$('#rsCat'),kindField=$('#rsKind')
  const blocks=[...form.querySelectorAll('.rsItem')]
  if(draft.kind===1){kindField.selectedIndex=1;category.innerHTML=opts(inc);category.value='Lainnya'}
@@ -103,10 +104,12 @@ function reviewScan(draft,source,text){
  function update(){
   const separate=$('#rsSeparate')?.checked
   const chosen=[]
+  let missingPrice=false
   blocks.forEach((block,i)=>{
    const [check,name,price]=block.querySelectorAll('input')
    const select=block.querySelector('select')
-   select.hidden=!separate||items[i].total<0
+   select.hidden=!separate||items[i].total<0||rupiahValue(price)===0
+   if(check.checked&&!price.value.trim())missingPrice=true
    name.disabled=price.disabled=select.disabled=!check.checked
    if(check.checked)chosen.push({name:name.value.trim(),qty:items[i].qty,
     amount:rupiahValue(price)*(items[i].total<0?-1:1),cat:select.value})
@@ -126,7 +129,14 @@ function reviewScan(draft,source,text){
   const positives=chosen.filter(x=>x.amount>0)
   const saveButton=$('#rsSave')
   saveButton.textContent=separate?'Simpan '+positives.length+' transaksi':'Simpan ke Catatan'
-  saveButton.disabled=total<=0||total>maxRupiah||chosen.some(x=>!x.name||!x.amount)
+  const problem=missingPrice?'Isi harga. Ketik 0 untuk barang gratis.':
+   chosen.some(x=>!x.name)?'Isi nama setiap barang yang dipilih.':
+   total<=0?'Total harus lebih dari Rp0.':total>maxRupiah?'Total melebihi batas nominal.':''
+  const hint=$('#rsHint')
+  hint.textContent=problem||(chosen.some(x=>x.amount===0)?
+   (separate?'Barang Rp0 ikut di rincian transaksi pertama.':'Periksa harga Rp0. Barang gratis tetap masuk rincian.'):'')
+  hint.hidden=!hint.textContent
+  saveButton.disabled=!!problem
   return {separate,chosen,total,shop,day,positives}
  }
  form.oninput=e=>{
@@ -161,6 +171,8 @@ function reviewScan(draft,source,text){
     return value
    })
    if(batch.some(x=>x.amount<=0))return alert('Diskon terlalu besar untuk dipisah. Simpan gabungan.')
+   // Keep free items once, without creating zero-value transactions.
+   batch[0].receipt.items.push(...chosen.filter(x=>x.amount===0))
   }else batch=[row(total,category.value,chosen.map(x=>label(x)+' '+money(x.amount)).join(', '),chosen)]
   if(chosen.length&&total!==draft.amount&&!confirm('Total pilihan berbeda dari struk. Simpan '+money(total)+'?'))return
   const existing=new Set(rows(day.slice(0,7)).map(matchKey))

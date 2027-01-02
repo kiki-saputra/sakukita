@@ -9,7 +9,7 @@ function feedback(message,success=false,action){
  const label=document.createElement('span')
  label.textContent=message
  const close=document.createElement('button')
- close.textContent='✕'
+ close.innerHTML=actionIcon('close')
  close.setAttribute('aria-label','Tutup pesan')
  close.onclick=()=>box.remove()
  box.append(label)
@@ -62,7 +62,7 @@ const polish=(()=>{
    }
    dismiss()
    db=JSON.parse(before)
-   if(persist())render()
+   if(persist()){render();feedback('Catatan dipulihkan',true)}
   }
  }
  function search(query){
@@ -116,8 +116,17 @@ const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Tema
 const space=0 // Personal only. Keep legacy records separate in storage.
 let db=JSON.parse(cloud.data()||initialData),month=today.slice(0,7),page=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
-const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{document.getElementById("feedback")?.remove();d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;initRupiah(d);if(!d.open)d.showModal();d.scrollTop=0}
-function go(i){document.getElementById("feedback")?.remove();salaryTab=0;filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
+const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{document.getElementById("feedback")?.remove();d.innerHTML='<header><h2 id="sheetTitle">'+title+'</h2><button aria-label="Tutup" onclick="d.close()">'+actionIcon('close')+'</button></header>'+html;initRupiah(d);if(!d.open)d.showModal();d.scrollTop=0}
+function go(i){
+ const previous=page
+ document.getElementById("feedback")?.remove();salaryTab=0;filters={};page=i;term='';filter=0;render();scrollTo(0,0)
+ if(previous!==i&&matchMedia('(prefers-reduced-motion:no-preference)').matches){
+  const main=$('#content')
+  main.getAnimations().filter(a=>a.id==='pageChange').forEach(a=>a.cancel())
+  main.animate([{opacity:.6,translate:(i>previous?10:-10)+'px 0'},{opacity:1,translate:'0 0'}],
+   {id:'pageChange',duration:190,easing:'cubic-bezier(.2,.75,.25,1)'})
+ }
+}
 function shift(n){month=offset(n);go(page)}
 function periodPick(){pop('Pilih bulan','<input type=month value="'+month+'" onchange="if(this.value){month=this.value;d.close();go(page)}"><button class="wide cta" onclick="month=today.slice(0,7);d.close();go(page)">Bulan ini</button>')}
 let stored=cloud.data()
@@ -264,7 +273,25 @@ function distribution(){pop('Habisnya ke mana?',breakdown(0))}
 function number(title,n,fn){pop(title,'<form><input type=text inputmode="numeric" data-rp required data-min=0 value="'+n+'" name="sk-app1" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide">Simpan</button></form>');$('dialog form').onsubmit=e=>{e.preventDefault();fn(rupiahValue(e.target[0]));d.close();save()}}
 function wallet(){number('Saldo dasar Tunai sebelum patokan bulanan',db.wallet[space],v=>{db.wallet[space]=v;(db.cashReady??=[false,false])[space]=true})}
 function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=text inputmode="numeric" data-rp data-min=1 name="sk-total" autocomplete="off" spellcheck="false" autocorrect="off"></label><label>Jumlah orang<input id=count type=number value=2 min=1 name="sk-count" autocomplete="off" spellcheck="false" autocorrect="off"></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=rupiahValue($('#total'));$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
-function add(){pop('Mau catat apa?','<button class=wide onclick="studio.input()">✦ Catat cepat · teks & suara</button><button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
+function actionIcon(name){
+ const paths={
+  close:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14',
+  quick:'M14 2L4 14h7l-1 8 10-12h-7z',
+  expense:'M5 19L19 5M7 5h12v12',income:'M19 5L5 19M17 19H5V7',
+  transfer:'M3 7h18l-4-4M21 17H3l4 4'
+ }
+ return `<svg class="actionIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
+}
+function add(){
+ const choices=[
+  ['quick','Catat cepat','Ketik atau gunakan suara','studio.input()'],
+  ['expense','Pengeluaran','Belanja, makan, transport','edit()'],
+  ['income','Pendapatan','Gaji, tips, bonus','edit(0,1)'],
+  ['transfer','Transfer antar dompet','Pindahkan saldo','transferForm()']
+ ]
+ pop('Mau catat apa?',choices.map(([icon,title,hint,action])=>
+  `<button class="wide recordChoice" onclick="${action}">${actionIcon(icon)}<span><b>${title}</b><small>${hint}</small></span></button>`).join(''))
+}
 function choose(i,expanded=false){
  cat=i
  const options=kind?inc:cats

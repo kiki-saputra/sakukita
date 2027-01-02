@@ -44,7 +44,7 @@ function homePage(a,out,limit){
  </section>`}
  ${layout.map(({id})=>{
   switch(id){
-   case 'shortcuts':return `<div class="row homeActions"><button class=cta onclick="add()">＋ Catat</button><button onclick="studio.input()">✦ Catat cepat</button></div>`
+   case 'shortcuts':return `<div class="row homeActions"><button class=cta onclick="add()">${actionIcon('plus')} Catat</button><button onclick="studio.input()">${actionIcon('quick')} Catat cepat</button></div>`
    case 'insight':return db.hide||current&&!ready||!current&&!a.length?'':'<div id="studioHome"></div>'
    case 'week':return db.hide||!out?'':weekChart(a)
    case 'plan':return '<button class="entry wide simulateLink" onclick="plus.buy()"><span>Simulasi belanja<small>Cek sisa uang sampai gajian</small></span>›</button>'

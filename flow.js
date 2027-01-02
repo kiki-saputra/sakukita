@@ -128,7 +128,9 @@ function mountFlow(){
  }
  function locate(e){
   const rect=chart.querySelector('svg').getBoundingClientRect()
+  const previous=state.index
   select(Math.round(((e.clientX-rect.left)*330/rect.width-49)/270*(points.length-1)))
+  if(previous!==state.index)polish.buzz(7)
  }
  chart.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return

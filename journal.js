@@ -17,7 +17,7 @@ function homePage(a,out,limit){
  const alerts=db.hide?'':budgetPanel(a,limit,out,true)
  const recent=current?a.filter(r=>r.date.startsWith(today)):a
  return `<div class=welcome><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em>
- <h1>Halo, <i>${esc(db.name)}.</i></h1></div>
+ <h1>Selamat ${['pagi','siang','sore','malam'][[11,15,18,24].findIndex(h=>new Date().getHours()<h)]}, <i>${esc(db.name)}.</i></h1><div id=exploreHome></div></div>
  <section class=overview>
   <div class=overviewTitle><em>Sudah keluar · ${label(month).split(' ')[0]}</em><span>${badge}</span>
    <button class=eye aria-label="${db.hide?'Tampilkan':'Sembunyikan'} nominal" onclick="db.hide=!db.hide;save()">
@@ -42,7 +42,7 @@ function homePage(a,out,limit){
  </div>`
    case 'insight':return '<div id="studioHome"></div>'
    case 'week':return db.hide?'':weekChart(a)
-   case 'plan':return ` <button class="entry wide simulateLink" onclick="purchasePlan()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>`
+   case 'plan':return ` <button class="entry wide simulateLink" onclick="plus.buy()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>`
    case 'flow':return db.hide?'':'<div id="flowSlot"></div>'
    case 'recent':return ` <div class=recentHeading><em>${current?'Hari ini':'Catatan terbaru'}</em><button class=link onclick="go(1)">Lihat semua ›</button></div>
  ${db.hide?'':recent.length?journalDays(recent,false,true):list([])}`

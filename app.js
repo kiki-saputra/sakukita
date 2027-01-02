@@ -93,8 +93,10 @@ function persist(){
   return false
  }
  try{
+  if(db.bin)db.bin=db.bin.filter(plus.fresh)
   const next=JSON.stringify(db)
   cloud.write(next)
+  if(typeof plus!=='undefined')plus.snapshot(stored)
   stored=next
   polish.dismiss();polish.buzz()
   return true
@@ -128,6 +130,7 @@ function render(){
  const oldTab=$('nav .on')?.getBoundingClientRect().left
  const expanded=new Set([...main.querySelectorAll('.fold[open]')].map(el=>el.id))
  const oldAmount=$('main .big')?.textContent
+ const oldBalance=$('#liveBalance')?.textContent
 
  try{localStorage.sakukitaView=JSON.stringify({space,month,page})}catch{}
 styleApp()
@@ -149,12 +152,16 @@ let budget=page===5&&!salaryTab?budgetPanel(a,limit,out):''
 if(page===0){
  main.innerHTML=homePage(a,out,limit)
  const panel=$('#studioHome')
- if(panel)try{
-  panel.innerHTML=studio.home()
+ try{
+  const metrics=studio.metrics()
+  $('#exploreHome').innerHTML=plus.home(metrics)
+  if(panel){
+  panel.innerHTML=studio.home(metrics)
   panel.insertAdjacentHTML('beforeend',polish.advice())
+  }
  }catch(error){
   console.error(error)
-  if(!panel.childElementCount)panel.innerHTML='<button class="wide" onclick="location.reload()">Muat ulang Catat cepat</button>'
+  if(panel&&!panel.childElementCount)panel.innerHTML='<button class="wide" onclick="location.reload()">Muat ulang Catat cepat</button>'
  }
  const slot=$('#flowSlot')
  if(slot){
@@ -192,6 +199,10 @@ if(page===5&&salaryTab)main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],sal
  const current=$('nav .on')
  const amount=$('main .big')
  if(motionAllowed()){
+  const balance=$('#liveBalance')
+  if(balance&&oldBalance&&oldBalance!==balance.textContent){
+   balance.animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing})
+  }
   if(lastPage!==page){
    main.getAnimations().forEach(a=>a.cancel())
    const direction=lastPage==null?0:Math.sign(page-lastPage)
@@ -279,7 +290,7 @@ $('dialog form').onsubmit=e=>{
 }
 function profile(){pop('Profil','<input id=aliasLabel maxlength=24 value="'+esc(db.name)+'" name="sk-aliasLabel" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#aliasLabel').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi',`<button class=wide onclick="personalizeHome()">Atur Beranda<small>Pilih dan urutkan bagian</small></button><button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
+function settings(){pop('Preferensi',`<button class=wide onclick="plus.open()">Jelajah Saku</button><button class=wide onclick="personalizeHome()">Atur Beranda<small>Pilih dan urutkan bagian</small></button><button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -291,7 +302,7 @@ const spaceOK=n=>n===0||n===1
 const collection=(xs,test)=>Array.isArray(xs)&&xs.every(x=>object(x)&&positive(x.id)&&test(x))&&new Set(xs.map(x=>x.id)).size===xs.length
 const limitsOK=x=>object(x)&&Object.entries(x).every(([k,v])=>validKey(k)&&Number.isSafeInteger(v)&&v>=0)
 function validData(x){
- return object(x)&&(!('payday' in x)||positive(x.payday)&&x.payday<=31)&&validPlans(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&Number.isSafeInteger(g.saved)&&g.saved>=0&&(!g.deposits||Array.isArray(g.deposits)&&g.deposits.every(s=>validDate(s+'T12:00')))))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
+ return object(x)&&(!('bin' in x)||Array.isArray(x.bin)&&x.bin.every(b=>object(b)&&spaceOK(b.space)&&Number.isSafeInteger(b.time)&&Array.isArray(b.rows)&&b.rows.every(r=>object(r)&&r.space===b.space)&&Array.isArray(b.refs)&&b.refs.every(validRef)))&&(!('payday' in x)||positive(x.payday)&&x.payday<=31)&&validPlans(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&(g.track==null||Number.isSafeInteger(g.track)&&g.track>=0)&&Number.isSafeInteger(g.saved)&&g.saved>=0&&(!g.deposits||Array.isArray(g.deposits)&&g.deposits.every(s=>validDate(s+'T12:00')))))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
  Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&(!("categories" in x)||object(x.categories)&&Object.entries(x.categories).every(([c,v])=>cats.includes(c)&&limitsOK(v)))&&
  collection(x.rows,r=>repeatOK(r)&&['payment','occurrence'].every(k=>!(k in r)||validRef(r[k]))&&spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
  collection(x.bills,b=>(!('cat' in b)||cats.includes(b.cat))&&repeatOK(b)&&typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')&&validFinance(x)&&validTemplates(x)
@@ -349,6 +360,7 @@ function erase(id,virtual){
  if(virtual||r.occurrence)(db.skips??=[]).push(virtual?id+'@'+virtual:r.occurrence)
  if(!virtual)db.rows=db.rows.filter(x=>x.id!==id)
  d.close()
+ plus.archive(before)
  if(persist()){render();polish.deleted(before,1)}
 }
 function bills(){
@@ -421,12 +433,16 @@ function budgetEdit(){
  }
 }
 function goalsPanel(){
+ const balances=walletLedger().accounts
+ const goals=(db.goals||[]).filter(g=>g.space===space).map(g=>g.track==null?g:{
+  ...g,saved:Math.max(0,balances.get(g.track)?.balance||0)
+ })
  return `<section><h2>Target tabungan</h2>
- <small>Progres dicatat manual dan tidak mengubah saldo dompet.</small>
- ${(db.goals||[]).filter(g=>g.space===space).map(g=>`
+ <small>Catat manual atau ikuti saldo satu dompet khusus. Target tidak mengunci dana.</small>
+ ${goals.map(g=>`
  <hr><b>${esc(g.name)}</b> · ${g.saved>=g.target?'Tercapai ✓':Math.floor(g.saved/g.target*100)+'%'}
  <progress max="${g.target}" value="${g.saved}"></progress>
- <small>${money(g.saved)} dari ${money(g.target)}</small>
+ <small>${money(g.saved)} dari ${money(g.target)}${g.track==null?'':' · '+esc(balances.get(g.track)?.name||'Dompet tidak tersedia')}</small>
  <button class=link onclick="goalEdit(${g.id})">Perbarui progres</button>`).join('')}
  <button class="wide cta" onclick="goalEdit()">＋ Tambah target</button></section>`
 }
@@ -435,9 +451,13 @@ function goalEdit(id){
  pop('Target tabungan',`<form>
  <label>Nama target<input required maxlength=80 pattern=".*[^ ].*" value="${esc(goal?.name||'')}" name="sk-app5" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <label>Target rupiah<input type=text inputmode="numeric" data-rp required data-min=1 data-max=999999999999 value="${goal?.target||''}" name="sk-app6" autocomplete="off" spellcheck="false" autocorrect="off"></label>
- <label>Total terkumpul<input type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${goal?.saved||0}" name="sk-app7" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+ <label>Progres<select id=trackGoal><option value="">Manual</option>${pockets().map(w=>`<option value="${w.id}" ${goal?.track===w.id?'selected':''}>Saldo · ${esc(w.name)}</option>`).join('')}</select></label>
+ <label id=manualGoal>Total terkumpul<input type=text inputmode="numeric" data-rp required data-min=0 data-max=999999999999 value="${goal?.saved||0}" name="sk-app7" autocomplete="off" spellcheck="false" autocorrect="off"></label>
  <button class="wide cta">Simpan</button></form>
  ${goal?'<button class=wide id=delGoal>Hapus target</button>':''}`)
+ const track=$('#trackGoal')
+ track.onchange=()=>{$('#manualGoal').hidden=track.value!==''}
+ track.onchange()
  if(goal)$('#delGoal').onclick=()=>{
   if(!confirm('Hapus target beserta progresnya?'))return
   db.goals=db.goals.filter(g=>g.id!==id);d.close();save()
@@ -445,8 +465,8 @@ function goalEdit(id){
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
   const f=e.target
-  const data={id:id||uid(),space,name:f[0].value.trim(),target:rupiahValue(f[1]),saved:rupiahValue(f[2])}
-  if(data.saved>(goal?.saved||0))data.deposits=[...new Set([...(goal?.deposits||[]),today])]
+  const data={id:id||uid(),space,name:f[0].value.trim(),target:rupiahValue(f[1]),track:track.value===''?null:+track.value,saved:rupiahValue(f[3])}
+  if(data.track===null&&data.saved>(goal?.saved||0))data.deposits=[...new Set([...(goal?.deposits||[]),today])]
   if(goal)Object.assign(goal,data)
   else (db.goals??=[]).push(data)
   d.close();save()
@@ -591,6 +611,7 @@ function geminiDraft(data){
  if(!valid(data?.amount)||data.amount<0||!Array.isArray(data.items))throw Error('RESPONSE')
  if(!data.amount)throw Error('TOTAL')
  const items=data.items.slice(0,150).filter(i=>clean(i?.name)&&valid(i.total))
+  .map(i=>({...i,name:clean(i.name).replace(/\s+/g,' '),qty:clean(i.qty).replace(/^([0-9]+)[.,]0+$/,'$1')}))
  const day=clean(data.date)
  return {amount:data.amount,shop:clean(data.shop),category:cats.includes(data.category)?data.category:'Belanja',
   date:validDate(day+'T12:00')?day:today,
@@ -599,6 +620,7 @@ function geminiDraft(data){
   mismatch:items.reduce((n,i)=>n+i.total,0)!==data.amount}
 }
 function scanReceipt(){
+ if($('#scanBadge'))return $('#scanBadge').click()
  const online=cloud.canScan()
  pop('Scan struk',`<div class=smart>
  <small>SMART SCAN · GOOGLE GEMINI</small>
@@ -651,7 +673,26 @@ async function prepareReceipt(file){
 async function readPhoto(file,key,prepared){
  const status=scanProgress()
  const controller=new AbortController()
- const active=()=>d.open&&status.isConnected
+ const owner=space
+ let badge
+ const active=()=>!appLock.locked&&key===cloud.scanKey()&&(badge?.isConnected||d.open&&status.isConnected)
+ const later=(message,action)=>{
+  badge.textContent=message
+  badge.onclick=()=>{
+   if(appLock.locked)return
+   if(key!==cloud.scanKey())return badge.remove()
+   if(space!==owner)return alert('Kembali ke ruang saat scan dimulai.')
+   badge.remove()
+   action()
+  }
+ }
+ $('#minScan').onclick=()=>{
+  badge=document.createElement('button')
+  badge.id='scanBadge';badge.className='cta'
+  document.body.append(badge)
+  later('Membaca struk · Batalkan',()=>stop())
+  d.close()
+ }
  const start=Date.now()
  let image=prepared
  const timer=setInterval(()=>{
@@ -659,12 +700,17 @@ async function readPhoto(file,key,prepared){
   if(image)status.textContent='Menunggu Gemini · '+Math.floor((Date.now()-start)/1000)+' detik'
  },500)
  function stop(){
+  if(!active())badge?.remove()
   clearInterval(timer)
   clearTimeout(deadline)
   controller.abort()
  }
  function failed(error){
   if(!active())return
+  if(badge?.isConnected)return later('Scan gagal · Lihat',()=>{
+   badge=null
+   pop('Scan belum berhasil','<p>'+esc(scanProblem(error))+'</p><button class=wide onclick="scanReceipt()">Pilih ulang</button>')
+  })
   pop('Scan belum berhasil',`<div class=smart><p role=alert>${esc(scanProblem(error))}</p>
    ${image?'<button class="wide cta" id=retryAI>Kirim ulang ke Gemini</button>':''}
    <button class=wide onclick="scanReceipt()">Pilih foto lain</button>
@@ -684,7 +730,9 @@ async function readPhoto(file,key,prepared){
   const draft=geminiDraft(await cloud.scan(image,controller.signal))
   if(!active()||controller.signal.aborted)return
   if(key!==cloud.scanKey())return scanReceipt()
-  reviewScan(draft,'Gemini',draft.lines)
+  const review=()=>reviewScan(draft,'Gemini',draft.lines)
+  if(badge)later('Struk siap · Periksa',review)
+  else review()
  }catch(error){
   failed(image?error:Error('IMAGE'))
  }finally{stop()}

@@ -97,20 +97,24 @@ function purchasePlan(){
  const history=rows(''),balance=walletLedger().total
  const now=new Date(today+'T12:00'),end=new Date(now.getFullYear(),now.getMonth()+1,1,12)
  const days=new Date(end-86400000).getDate()-now.getDate()
- const average=sum(history.filter(r=>r.date.startsWith(today.slice(0,7))&&!r.payment))/now.getDate()
+ const daily=history.filter(r=>r.date.startsWith(today.slice(0,7))&&studio.dailyExpense(r))
+ const enough=new Set(daily.map(r=>r.date.slice(0,10))).size>=7
+ const average=sum(daily)/now.getDate()
+ const m=month===today.slice(0,7)?studio.metrics():null
  const field=(id,title,value='')=>`<label>${title}<input id="${id}" type=text inputmode="numeric" data-rp data-min=0 data-max=${planMax} placeholder="Rp" value="${value}" name="sk-${id}" autocomplete="off" spellcheck="false" autocorrect="off"></label>`
- pop('Kalau aku beli…',`<small>Saldo hari ini · ${money(balance)}. Simulasi saja, saldo tetap.</small>
+ pop('Mampu beli nggak?',`<div class=plusPanel><button class=link onclick="plus.open()">‹ Jelajah Saku</button><small>Saldo hari ini · ${money(balance)}. Simulasi saja, saldo tetap.</small>
  <form id=purchase onsubmit="return false">
  ${field('price','Harga barang')}
  <input type=range aria-label="Geser harga" id=slider min=0 max="${Math.min(planMax,Math.max(balance,1000000))}" value=0 step=1000>
  <div id=decision aria-live=polite></div>
- <label>Gajian berikutnya<input id=payday required type=date min="${iso(new Date(now.getTime()+86400000)).slice(0,10)}" max="${iso(new Date(now.getTime()+365*86400000)).slice(0,10)}" value="${iso(end).slice(0,10)}"></label>
+ <label>Gajian berikutnya<input id=payday required type=date min="${iso(new Date(now.getTime()+86400000)).slice(0,10)}" max="${iso(new Date(now.getTime()+365*86400000)).slice(0,10)}" value="${m?.next||iso(end).slice(0,10)}"></label>
+ ${field('needs','Kebutuhan minimum per hari',enough?Math.ceil(average):'')}
  ${field('reserve','Target uang yang disisihkan')}
  <section id=projection></section>
  <h3>Kalau mengurangi jajan</h3>${field('cut','Hemat per hari',15000)}<p id=savingResult></p>
  <h3>Menabung untuk barang ini</h3>${field('deposit','Setoran per bulan')}<p id=duration></p>
- </form>`)
- const endBills=dueBills(iso(new Date(end-86400000)).slice(0,10)).reduce((n,b)=>n+b.amount,0)
+ </form><button class=wide onclick="plus.wish()">Buka Wishlist</button></div>`)
+ const endBills=plus.reserveThrough(iso(new Date(end-86400000)).slice(0,10))
  $('#purchase').oninput=e=>{
   if(e?.target.id==='slider')setRupiah($('#price'),$('#slider').value)
   else $('#slider').value=rupiahValue($('#price'))
@@ -120,15 +124,16 @@ function purchasePlan(){
   }
   const price=rupiahValue($('#price')),cut=rupiahValue($('#cut')),deposit=rupiahValue($('#deposit'))
   const until=$('#payday').value,count=(Date.parse(until)-Date.parse(today))/86400000
-  const bills=dueBills(until).filter(b=>b.date<until).reduce((n,b)=>n+b.amount,0)
-  const free=balance-price-bills-rupiahValue($('#reserve'))
+  const bills=plus.beforePayday(until),need=rupiahValue($('#needs'))
+  const free=Math.min(balance,m?.cap?m.cap-m.spent:Infinity)-price-bills-rupiahValue($('#reserve'))
   $('#decision').innerHTML=`<section><small>Saldo setelah beli · ${money(balance-price)}</small>
-  <small>Tagihan belum dibayar sebelum gajian · ${money(bills)}</small>
+  <small>Tagihan, utang dan jadwal sebelum gajian · ${money(bills)}</small>
+  <small>Memakai saldo atau sisa budget yang lebih kecil. Cek kewajiban ganda.</small>
   <h3>${free<0?'Kurang':'Uang bebas'} ${money(Math.abs(free))}</h3>
   <strong>${money(Math.max(0,Math.floor(free/count)))}/hari · ${count} hari</strong>
-  <small>${free<0?'Dana belum cukup':free<count*average?'Perlu berhemat dari rata-rata saat ini':'Dalam batas perkiraan'}</small></section>`
-  $('#projection').innerHTML=`<h3>Prediksi saldo akhir bulan</h3>
-  <small>Setelah beli dan tagihan, tanpa pemasukan baru. Rata-rata bulan berjalan di luar pembayaran tagihan · ${money(average)}/hari.</small>
+  <small>${free<0?'Dana belum cukup':!need?'Isi kebutuhan minimum harian':free<count*need?'Tunda dulu, sisa di bawah kebutuhan harian':'Cukup sesuai rencana'}</small></section>`
+  $('#projection').innerHTML=!enough?'Data belum cukup · perlu 7 hari belanja harian':`<h3>Prediksi saldo akhir bulan</h3>
+  <small>Setelah beli dan tagihan, tanpa pemasukan baru. Rata-rata belanja harian · ${money(average)}/hari.</small>
   <p>Prediksi biaya ${days} hari berikutnya termasuk tagihan · ${money(average*days+endBills)}</p>`+
    [['Hemat −20%',.8],['Normal',1],['Boros +20%',1.2]].map(([title,f])=>`<p class=row>${title}<b>${money(balance-price-endBills-average*days*f)}</b></p>`).join('')
   $('#savingResult').textContent=money(cut*7)+' / minggu · '+money(cut*30)+' / 30 hari · '+money(cut*365)+' / tahun'

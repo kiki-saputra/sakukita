@@ -36,6 +36,7 @@ function scanProgress(){
  <div class=paperScan aria-hidden=true>SAKUKITA<br>﹍﹍﹍﹍<br>━━━━<br>━━━<br>━━━━━<br>━━<br>﹍﹍﹍﹍</div>
  <h3 id=scanStatus role=status>Menyiapkan foto…</h3>
  <small>Foto → Teks dan harga → Periksa hasil</small>
+ <button class="wide cta" id=minScan>Lanjut di latar aplikasi</button>
  <button class=wide onclick="scanReceipt()">Pilih ulang</button>
  <button class="wide link" onclick="edit()">Isi manual</button></div>`)
  return $('#scanStatus')

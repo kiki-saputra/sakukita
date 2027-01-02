@@ -175,6 +175,7 @@ const bulk=(()=>{
    if(remove)db.skips=[...skips]
    const targetDay=get('day')
    const before=stored
+   if(remove)plus.archive(before)
    const saved=persist()
    if(saved&&remove)polish.deleted(before,size)
    d.close()

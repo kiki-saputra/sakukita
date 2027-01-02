@@ -27,3 +27,7 @@ Fungsi yang sama menerima gambar JPEG atau JSON untuk Catat cepat dan Saku Insig
 Di komputer tepercaya dengan Python, Pillow, font DejaVu Sans Mono dan variabel lingkungan GEMINI_API_KEY, jalankan `python tools/models.py` untuk melihat kandidat yang mendukung generateContent. Dukungan gambar dan kuota bergantung pada model serta akun. Jangan masukkan kunci ke frontend.
 
 Perintah `python tools/models.py --test ID_MODEL_A ID_MODEL_B` mengirim tiga permintaan per model ke Google dan dapat memakai kuota berbayar. Alat ini memeriksa tanggal, empat harga dan total dari struk fiktif yang sama. Median hanya mencakup hasil yang tepat. Pengukuran langsung ini belum mencakup latensi Supabase atau variasi foto nyata. Alat tidak mengubah model aktif.
+
+## Tanya Saku (v47)
+
+Perbarui fungsi `scan-receipt` dengan `supabase/functions/scan-receipt/index.ts` sebelum memakai Tanya Saku. Pengaturan akses akun tetap berlaku. Setelah persetujuan pada setiap pertanyaan, aplikasi mengirim pertanyaan (maksimal 320 karakter), total masuk, total keluar dan budget bulan pilihan. Tidak ada riwayat percakapan yang diteruskan. Respons Gemini berupa saran teks dan tidak dapat menulis transaksi. Perhitungan batas harian dan simulasi tetap berjalan di perangkat.

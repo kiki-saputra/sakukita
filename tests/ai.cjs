@@ -18,6 +18,8 @@ async function run(){
  assert.deepEqual(await (await send({task:'input',text:'Bensin 35rb'})).json(),reply)
  reply={tip:'Periksa pengeluaran.'}
  assert.deepEqual(await (await send({task:'insight',income:100000,spent:35000,cap:0})).json(),reply)
+ assert.deepEqual(await (await send({task:'question',text:'Cara hemat?',income:10,spent:2,cap:0})).json(),reply)
+ assert.equal((await send({task:'question',text:'x'.repeat(321),income:10,spent:2,cap:0})).status,400)
  for(const bad of [{task:'input',text:''},{task:'insight',income:'hello'},{task:'unknown'}])assert.equal((await send(bad)).status,400)
  console.log('AI OK')
 }

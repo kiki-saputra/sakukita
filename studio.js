@@ -27,7 +27,8 @@ const studio=(()=>{
    next.setDate(+dayOf(stamp(next).slice(0,7),payday))
   }
   const days=Math.max(1,Math.round((next-now)/86400000))
-  const safe=Math.max(0,Math.floor((Math.min(balance,cap?cap-spent:Infinity)-reserve)/days))
+  const committed=month===current()?plus.beforePayday(stamp(next)):reserve
+  const safe=Math.max(0,Math.floor((Math.min(balance,cap?cap-spent:Infinity)-committed)/days))
   // Past payments are already reflected in balance. Reserve future costs once.
   const daily=data.filter(dailyExpense)
   const observed=new Set(daily.map(r=>r.date.slice(0,10))).size
@@ -40,18 +41,17 @@ const studio=(()=>{
   const cursor=calendar(today)
   if(!dates.has(today))cursor.setDate(cursor.getDate()-1)
   while(dates.has(stamp(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
-  return {income,spent,balance,cap,reserve,score,safe,forecast,observed,streak,payday,days,next:stamp(next)}
+  return {income,spent,balance,cap,reserve,committed,score,safe,forecast,observed,streak,payday,days,next:stamp(next)}
  }
- function home(){
+ function home(m=metrics()){
   if(db.hide)return '<button class="wide quick" onclick="studio.input()">✦ Catat cepat</button>'
-  const m=metrics()
   const live=month===current()
   return `<button class="wide quick" onclick="studio.input()"><span>✦　Catat cepat</span><small>Ketik atau bicara　›</small></button>
   <section class=pulse>
   <div class=row><em>${live?'Aman jajan hari ini':'Arus bersih'}</em><button class=link onclick="studio.story(0)">Wrapped ›</button></div>
   <button class=pulseValue onclick="studio.summary()">${money(live?m.safe:m.income-m.spent)} <span>›</span></button>
   <small>${live?'Estimasi per hari hingga '+dateLabel(m.next):label(month)+' · berdasarkan catatan hingga hari ini'}</small>
-  <div class=twins><div><small>${live?'Saldo sekarang':'Pemasukan'}</small><b>${money(live?m.balance:m.income)}</b></div><div><small>${live?'Prediksi akhir bulan':'Pengeluaran'}</small><b>${live?forecastLabel(m.forecast):money(m.spent)}</b></div></div>
+  <div class=twins><div><small>${live?'Saldo sekarang':'Pemasukan'}</small><b id=liveBalance>${money(live?m.balance:m.income)}</b></div><div><small>${live?'Prediksi akhir bulan':'Pengeluaran'}</small><b>${live?forecastLabel(m.forecast):money(m.spent)}</b></div></div>
   <button class="wide insight" onclick="studio.summary()">✦　Saku Insight　·　${m.score==null?'Lihat rincian':'Skor '+m.score+'/100'}　›</button>
   </section>`
  }
@@ -61,7 +61,7 @@ const studio=(()=>{
   <em>Skor kesehatan · ${label(month)}</em><h1>${m.score==null?'Perlu data pemasukan':m.score+' / 100'}</h1>
   <p>${m.income?'Sisa pemasukan '+reportPercent(100*(m.income-m.spent)/m.income)+'. ':''}Indikator sederhana dari arus bersih. Sisa 20% atau lebih mendapat 100, defisit mendapat 0.</p>
   ${live?`<h3>Jatah harian · ${money(m.safe)}</h3>
-  <small>Saldo atau sisa budget yang lebih kecil, dikurangi tagihan belum lunas dan pengeluaran terjadwal bulan ini (${money(m.reserve)}), dibagi ${m.days} hari. Sisihkan juga tagihan bulan depan bila perlu.</small>
+  <small>Saldo atau sisa budget yang lebih kecil, dikurangi tagihan belum lunas, utang bertanggal dan pengeluaran terjadwal sebelum gajian (${money(m.committed)}), dibagi ${m.days} hari. Sisa hari ini otomatis terbagi ke hari berikutnya. Hindari mencatat kewajiban yang sama dua kali.</small>
   <label>Tanggal gajian<select id=payday>${Array.from({length:31},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
   <h3>Prediksi akhir bulan · ${forecastLabel(m.forecast)}</h3>
   <p>${m.forecast===null?'Belanja harian tercatat pada '+m.observed+' dari minimal 7 hari berbeda bulan ini.':'Saldo dikurangi tagihan belum lunas, pengeluaran terjadwal, dan perkiraan belanja untuk sisa bulan. Rata-rata dihitung per hari kalender sejak awal bulan, tanpa sewa, cicilan, tagihan, atau transaksi berulang. Pemasukan mendatang belum dihitung.'}</p>`:''}
@@ -121,7 +121,7 @@ const studio=(()=>{
    const reply=await cloud.scan(body,control.signal)
    if(status.isConnected&&d.open&&!appLock.locked&&key===cloud.scanKey()&&!control.signal.aborted)done(reply)
   }catch(error){
-   status.textContent=error.message==='IMAGE'?'Fungsi Gemini perlu diperbarui di Supabase.':scanProblem(error)
+   status.textContent=['IMAGE','REQUEST'].includes(error.message)?'Fungsi Gemini perlu diperbarui di Supabase.':scanProblem(error)
   }finally{clearTimeout(timeout);d.removeEventListener('close',cancel);if(button)button.disabled=false}
  }
  function parse(text){
@@ -200,5 +200,5 @@ const studio=(()=>{
    if(persist()){d.close();month=date.slice(0,7);go(1)}
   }
  }
- return {home,summary,story,heat,day,ring,input,metrics}
+ return {dailyExpense,ask,home,summary,story,heat,day,ring,input,metrics}
 })()

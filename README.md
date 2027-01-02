@@ -79,3 +79,13 @@ Ini kunci tampilan, bukan enkripsi. Pengguna yang memiliki akses ke penyimpanan 
 
 ## Pilih beberapa catatan
 Di daftar Catatan, tekan lama satu baris atau buka **••• → Pilih beberapa catatan**. Ketuk baris untuk memilih atau melepasnya. **Pilih semua** mencakup seluruh hasil filter, termasuk hari yang diciutkan. Edit hanya mengubah kolom yang diisi. Nominal diterapkan per transaksi. Pengulangan bulanan bisa diubah atau dilewati untuk bulan yang dipilih. Memilih transaksi awal berulang memerlukan persetujuan tambahan karena memengaruhi pengulangan otomatisnya. Menghapus pembayaran membuka kembali tagihannya.
+
+## Jelajah Saku (v47)
+
+Buka Beranda → Jelajah atau Atur → Jelajah Saku. Target tabungan dapat mengikuti saldo dompet yang dipilih atau diperbarui melalui setoran manual. Mengaitkan dompet tidak memindahkan atau mengunci uang. Setoran manual menghitung hari menabung. Tantangan tanpa belanja menganggap catatan lengkap sejak transaksi pertama bulan tersebut.
+
+Aman jajan dan simulasi pembelian menyisihkan tagihan terbuka, utang bertanggal dan transaksi terjadwal sebelum gajian. Hindari mencatat kewajiban yang sama sebagai utang sekaligus tagihan. Mesin waktu memakai arus bulanan tetap yang bisa diubah. Deteksi langganan menandai nama dan nilai yang sama pada setidaknya dua bulan dalam tiga bulan terakhir tanpa membuat tagihan baru.
+
+Mode privasi menutupi layar sampai ditutup. Gunakan PIN atau biometrik untuk mengunci aplikasi. Backup otomatis lokal bersifat opsional dan menyimpan satu versi sebelum perubahan di browser yang sama tanpa enkripsi. Unduh salinan terpisah untuk berjaga-jaga jika data browser terhapus. Tempat sampah mengikuti data akun, berlaku 30 hari sejak catatan dihapus, dan dibersihkan saat menyimpan perubahan. Pemulihan berlaku per kelompok penghapusan.
+
+Scan yang diminimalkan hanya berjalan selama sesi aplikasi aktif. Ketuk indikator hasil untuk memeriksa struk. Untuk Tanya Saku, lihat [pengaturan Gemini](GEMINI.md).

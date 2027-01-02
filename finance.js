@@ -5,7 +5,7 @@ function styleApp(){
  document.body.classList.toggle('light',light)
  const color=accents[db.accent]||accents.Biru
  document.body.style.setProperty('--blue',color)
- document.body.style.setProperty('--detail',light?'color-mix(in srgb,'+color+' 48%, black)':color)
+ document.body.style.setProperty('--detail',light?'color-mix(in srgb,'+color+' 38%, black)':color)
  document.querySelector('meta[name=theme-color]').content=db.palette==='AMOLED'?'#000000':light?'#faf8f4':'#050506'
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(db.theme==='system')styleApp()})

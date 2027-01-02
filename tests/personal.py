@@ -13,7 +13,8 @@ with sync_playwright() as p:
   t.on('pageerror',lambda e:errors.append(str(e)))
   t.goto('http://localhost:%s/'%server.server_port)
   E=t.evaluate
-  E('appearance()')
+  E("""db.rows=[{id:1,space,kind:0,note:'Tes',amount:1000,cat:'Belanja',date:today+'T10:00'}]
+  db.homeLayout=Object.keys(homeSections).map(id=>({id,show:true}));save();appearance()""")
   t.tap('[data-preset="4"]')
   t.tap('.arrangeHome')
   t.tap('[data-home=week] input')
@@ -25,6 +26,8 @@ with sync_playwright() as p:
   assert E("!document.querySelector('.weekChart')&&!!document.querySelector('#flowSlot + .simulateLink')")
   E('personalizeHome()')
   t.click('#resetHome');t.click('#saveHome')
+  assert not t.query_selector('.weekChart') and not t.query_selector('#flow')
+  E('personalizeHome()');t.tap('[data-home=week] input');t.click('#saveHome')
   assert t.is_visible('.weekChart')
   E('appearance()')
   t.click('[data-preset="1"]')

@@ -8,6 +8,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for file in ['flow','studio','app']:
   t=b.new_page(service_workers='block')
+  t.add_init_script("""localStorage.sakukitaWebV1=JSON.stringify({rows:[{space:0,id:1,date:'2024-10-31T19:47',amount:10,kind:0,cat:'Belanja',note:'Tes'}],wallet:[100,0],limits:{},bills:[],name:'Tes',homeLayout:[{id:'flow',show:true}]});localStorage.sakukitaView=JSON.stringify({space:0,month:'2024-10',page:0})""")
   t.route('**/'+file+'.js*',lambda r:r.abort())
   t.goto('http://localhost:%s/'%server.server_port)
   if file=='studio':

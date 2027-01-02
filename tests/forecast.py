@@ -28,7 +28,7 @@ with sync_playwright() as p:
  assert m['forecast'] is None and m['observed']==1
  assert m['balance']==2640000 and m['reserve']==375000
  assert m['safe']==(2640000-375000)//31
- assert 'Data belum cukup' in E('studio.home()')
+ assert 'Prediksi' not in E('studio.home()') and 'Insight' in E('studio.home()')
  E('studio.summary()')
  assert 'Data belum cukup' in t.inner_text('dialog')
  E("""d.close();today=month+'-07'

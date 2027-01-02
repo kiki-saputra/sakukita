@@ -746,3 +746,60 @@ button.groupRing:after{box-shadow:inset 0 0 0 4px var(--slice,transparent);width
 .swipeRow .noteItem{width:calc(100% - 136px);translate:none;flex-direction:column;align-items:flex-start;gap:3px}
 .swipeRow .noteItem .noteIcon,.swipeRow .noteItem small{display:none}
 .swipeRow .noteItem b{margin:0;max-width:100%;text-align:left}
+
+/* v51 · Beranda */
+body:not(.light){--sub:#c3cad6}
+body.light{--sub:#514e58}
+body input::placeholder,body textarea::placeholder{color:var(--sub);opacity:1}
+body.light .link,body.light .welcome i,body.light .plusHome .pill{color:var(--detail)}
+body.light :is(.meter.near strong,.budgetWarning){color:#744100}
+body.light .positive{color:#146341}
+body.light :is(.overviewTitle em,.pulse small,.homeBudget small){color:#424552}
+body:not(.light) :is(.overviewTitle em,.pulse small,.homeBudget small){color:#dae2ef}
+:focus-visible{outline:3px solid var(--detail);outline-offset:2px}
+#profileBadge{position:relative}
+#profileBadge.syncIssue::after{content:'';position:absolute;top:-3px;right:-2px;width:10px;height:10px;border:2px solid var(--bg);background:#ff785f;border-radius:50%}
+#profileBadge,body>header .pill,body>header .shield,.monthSelector button,.plusHome .pill,.eye,[data-home] button,dialog header button{min-height:44px;min-width:44px}
+#profileBadge,body>header .shield{flex:none}
+body>header .shield{padding:0}
+.welcome{margin:16px 0}
+.welcome h1{font-size:clamp(24px,6.8vw,32px);line-height:1.2;margin:0 0 4px}
+.plusHome small{font:500 14px/1.45 system-ui}
+.plusHome .pill{padding:8px 16px}
+.firstSteps,body .overview,#studioHome .pulse{margin:16px 0;padding:16px;border-radius:20px}
+.firstSteps h2{font:24px/1.25 Rapor,Georgia,serif;margin:0}
+.firstSteps .row small,.homeBudget .row small,.pulse .row span{flex:none;text-align:right}
+.firstSteps .row{margin-bottom:12px}
+.firstSteps button{display:flex;align-items:center;text-align:left;width:100%;gap:12px;padding:16px 0;border:0;border-top:1px solid var(--line);border-radius:0;font-size:16px}
+.firstSteps button:last-child{padding-bottom:4px}
+.firstSteps button div{flex:1}
+.firstSteps button small{font-weight:400;margin-top:4px}
+.firstSteps button span{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:var(--blue);color:#101723;font-weight:700}
+.overviewTitle{min-height:36px;padding-inline:32px}
+.overviewTitle em,.recentHeading em{font:600 14px/1.4 system-ui;letter-spacing:0;text-transform:none}
+body .overview{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 13%,var(--card)),var(--card))}
+.overview .totalSpent{margin:8px auto;min-height:48px}
+.homeBudget{width:100%;background:none;padding:8px 0 0;border:0;min-height:44px;color:var(--ink)}
+.homeBudget .row{flex-wrap:wrap;text-align:left;overflow-wrap:anywhere}
+.homeBudget small{font-weight:400}
+.homeBudget progress{display:block;height:8px;width:100%;margin:0 0 8px;accent-color:var(--detail)}
+.homeBudget progress.high{accent-color:#da5159}
+.homeBudget progress.near{accent-color:#c28313}
+.homeActions{gap:12px;margin-block:16px}
+.homeActions button{min-height:48px;font-size:15px;padding:12px 4px}
+#studioHome .pulse{width:100%;text-align:left;color:var(--ink);scroll-margin-block:88px 116px}
+.pulse .row span{color:var(--detail);font-size:14px}
+.pulse .row b{font-size:16px}
+.pulse .pulseValue{display:block;margin-block:8px;font-size:32px}
+.pulse small{font-weight:400}
+#forecast small{line-height:1.5}
+#forecast strong,#forecast h3{color:var(--ink);overflow-wrap:anywhere}
+#forecast .row>div{min-width:0}
+body.light .salaryRing{outline:1px solid var(--sub)}
+body.light .salaryRing:after{border:1px solid var(--sub)}
+@media(max-width:360px){
+ body>header .pill{padding:8px;gap:4px}
+ body>header .pill svg{display:none}
+ .homeActions button{font-size:14px}
+ .firstSteps button{font-size:15px;gap:8px}
+}

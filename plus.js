@@ -8,17 +8,17 @@ const plus=(()=>{
  ['Wishlist','Target tabungan','wish()'],['Kalender finansial','Gaji & jatuh tempo','agenda()'],
  ['Langganan','Cek pola bulanan','subscriptions()'],['Utang & piutang','Cicilan & pelunasan','debt()'],
  ['Tantangan hemat','Hari tanpa belanja','challenge()'],['Saku Wrapped','Bulan & tahun','wrapped()'],
- ['Mesin waktu','Proyeksi 3, 6, atau 12 bulan','future()']]
+ ['Mesin waktu','Proyeksi 3, 6, atau 12 bulan','future()'],['Bagi tagihan','Hitung bagian per orang','splitBill()']]
  function home(m){
   if(db.hide)return '<button class=link onclick="plus.open()">Jelajah ›</button>'
   const due=loans().filter(l=>l.due&&l.due<=today).length
   return `<div class=plusHome><div class=row><div>
-  <small>${live()&&m?m.days+' hari menuju gajian':label(month)} · <span class=cloudStatus>${esc(cloud.status())}</span></small></div>
+  <small>${live()&&m?m.days+' hari menuju gajian':label(month)}</small></div>
   <button class=pill onclick="plus.open()">Jelajah ›</button></div>
   ${due?`<button class=link onclick="plus.debt()">${due} utang atau piutang jatuh tempo ›</button>`:''}</div>`
  }
  const groups=[
-  ['Harian',[0,1,3,5]],
+  ['Harian',[0,1,9,3,5]],
   ['Rencana',[2,6,8]],
   ['Laporan',[4,7]]
  ]
@@ -31,7 +31,8 @@ const plus=(()=>{
   'M3 8h18l-5-5M21 16H3l5 5',
   'M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6m-5 0h10',
   'M4 20V10m8 10V4m8 16v-7',
-  'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v6l4 2'
+  'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v6l4 2',
+  'M5 5h14v14H5zM8 12h8M12 8h.1M12 16h.1'
  ]
  let group=0
  function open(){
@@ -276,7 +277,7 @@ const plus=(()=>{
   const on=localStorage.getItem(copyKey+'.on'),copy=JSON.parse(localStorage.getItem(copyKey)||'null')
   show('Privasi & data',`<button class=wide onclick="plus.cover()">Sembunyikan layar</button>
   <button class=wide onclick="appLock.settings()">PIN & biometrik</button>
-  <button class=wide onclick="cloud.menu()">Sinkronisasi · ${esc(cloud.status())}</button>
+  <button class=wide onclick="cloud.menu()">Akun & Sinkronisasi</button>
   <h3>Backup otomatis lokal</h3><small>Satu salinan sebelum perubahan terakhir di perangkat ini. Tidak terenkripsi. Mematikan fitur menghapus salinan.</small>
   <button id=autoCopy class=wide>${on?'Matikan':'Aktifkan'} backup</button>
   ${copy?'<button id=downloadCopy class=wide>Unduh · '+new Date(copy.time).toLocaleString('id-ID')+'</button>':''}
@@ -301,5 +302,5 @@ const plus=(()=>{
   }
   d.addEventListener('close',reveal)
  }
- return {open,home,chat,buy,future,wish,agenda,debt,subscriptions,challenge,wrapped,security,cover,archive,restore,snapshot,fresh,reserveThrough,beforePayday}
+ return {splitBill:()=>split(),open,home,chat,buy,future,wish,agenda,debt,subscriptions,challenge,wrapped,security,cover,archive,restore,snapshot,fresh,reserveThrough,beforePayday}
 })()

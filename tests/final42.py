@@ -30,7 +30,9 @@ with sync_playwright() as p:
  for selector in ['#bulkAll','#bulkDelete','#bulkApply','#undoNotice button']:t.click(selector)
  assert E("db.rows.length===1&&validData(db)")
  E("""db.rows=[1,2,3].map(i=>({id:i,space,kind:0,cat:'Rumah',note:'Wifi',amount:150000,date:offset(-i)+'-05T11:30'}));save();go(0)""")
+ E('studio.summary()')
  assert 'Wifi' in t.inner_text('.signals')
+ E('d.close()')
  E("go(4);exportMenu()")
  for fmt in ['xlsx','pdf']:
   with t.expect_download() as dl:E("makeReport('%s')"%fmt)

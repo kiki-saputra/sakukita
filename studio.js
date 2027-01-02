@@ -43,17 +43,15 @@ const studio=(()=>{
   return {income,spent,balance,cap,reserve,committed,score,safe,forecast,observed,streak,payday,days,next:stamp(next)}
  }
  function home(m){
-  if(db.hide)return '<button class="wide quick" onclick="studio.input()">✦ Catat cepat</button>'
+  if(db.hide)return ''
   m??=metrics()
   const live=month===current()
-  return `<button class="wide quick" onclick="studio.input()"><span>✦　Catat cepat</span><small>Ketik atau bicara　›</small></button>
-  <section class=pulse>
-  <div class=row><em>${live?'Aman jajan hari ini':'Arus bersih'}</em><button class=link onclick="studio.story(0)">Wrapped ›</button></div>
-  <button class=pulseValue onclick="studio.summary()">${money(live?m.safe:m.income-m.spent)} <span>›</span></button>
-  <small>${live?'Hingga '+dateLabel(m.next):label(month)+' · berdasarkan catatan hingga hari ini'}</small>
-  <div class=twins><div><small>${live?'Saldo sekarang':'Pemasukan'}</small><b id=liveBalance>${money(live?m.balance:m.income)}</b></div><div><small>${live?'Prediksi akhir bulan':'Pengeluaran'}</small><b>${live?forecastLabel(m.forecast):money(m.spent)}</b></div></div>
-  <button class="wide insight" onclick="studio.summary()">✦　Saku Insight　·　${m.score==null?'Lihat rincian':'Skor '+m.score+'/100'}　›</button>
-  </section>`
+  if(live&&!walletReady())return '<button class=wide onclick="monthlyOpening()">Isi saldo dulu ›</button>'
+  return `<button class="pulse insight" onclick="studio.summary()">
+   <span class=row><b>${live?'Aman jajan hari ini':'Arus bersih'}</b><span>Insight ›</span></span>
+   <strong class=pulseValue>${money(live?m.safe:m.income-m.spent)}</strong>
+   <small>${live?'Per hari hingga '+dateLabel(m.next):label(month)}</small>
+  </button>`
  }
  function summary(){
   const m=metrics(),live=month===current()
@@ -64,10 +62,10 @@ const studio=(()=>{
   <small>Saldo atau sisa budget yang lebih kecil, dikurangi tagihan belum lunas, utang bertanggal dan pengeluaran terjadwal sebelum gajian (${money(m.committed)}), dibagi ${m.days} hari. Sisa hari ini otomatis terbagi ke hari berikutnya. Hindari mencatat kewajiban yang sama dua kali.</small>
   <label>Tanggal gajian<select id=payday>${Array.from({length:31},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
   <h3>Prediksi akhir bulan · ${forecastLabel(m.forecast)}</h3>
-  <p>${m.forecast===null?'Belanja harian tercatat pada '+m.observed+' dari minimal 7 hari berbeda bulan ini.':'Saldo dikurangi tagihan belum lunas, pengeluaran terjadwal, dan perkiraan belanja untuk sisa bulan. Rata-rata dihitung per hari kalender sejak awal bulan, tanpa sewa, cicilan, tagihan, atau transaksi berulang. Pemasukan mendatang belum dihitung.'}</p>`:''}
+  <p>${m.forecast===null?'Belanja tercatat pada '+m.observed+' dari 7 hari berbeda. Catat belanja di '+(7-m.observed)+' hari lagi bulan ini untuk melihat prediksi.':'Saldo dikurangi tagihan belum lunas, pengeluaran terjadwal, dan perkiraan belanja untuk sisa bulan. Rata-rata dihitung per hari kalender sejak awal bulan, tanpa sewa, cicilan, tagihan, atau transaksi berulang. Pemasukan mendatang belum dihitung.'}</p>`:''}
   <h3>${m.streak>=30?'🏆':m.streak>=7?'🌟':'🌱'} ${m.streak} hari menabung</h3>
   <small>Naikkan progres target tabungan tiap hari. Lencana berikutnya di ${m.streak<7?7:m.streak<30?30:(Math.floor(m.streak/30)+1)*30} hari.</small>
-  <p id=advice></p><small>Hanya total pemasukan, pengeluaran dan budget periode ini yang dikirim ke Gemini melalui Supabase saat kamu setuju.</small>
+  ${polish.advice()}<p id=advice role=status></p><small>Hanya total pemasukan, pengeluaran dan budget periode ini yang dikirim ke Gemini melalui Supabase saat kamu setuju.</small>
   <button id=consult class="wide cta">Setuju & minta saran Gemini</button></div>`)
   if(live){
    $('#payday').value=m.payday
@@ -106,7 +104,8 @@ const studio=(()=>{
   const timeout=setTimeout(()=>control.abort(),35000)
   const cancel=()=>{if(!d.open||!status.isConnected)control.abort()}
   d.addEventListener('close',cancel,{once:true})
-  status.textContent='Menunggu Gemini…'
+  status.textContent='Gemini sedang menyiapkan jawaban…'
+  status.setAttribute('aria-busy','true')
   const button=body.task==='input'?$('#aiDraft'):$('#consult')
   if(button)button.disabled=true
   try{
@@ -118,7 +117,7 @@ const studio=(()=>{
    status.textContent=body.task==='question'&&error.message==='PROVIDER'?'Gemini sedang bermasalah. Coba kirim lagi sebentar lagi.':
     body.task==='question'&&error.message==='TIMEOUT'?'Waktu tunggu habis. Coba kirim lagi.':
     ['IMAGE','REQUEST'].includes(error.message)?'Fungsi Gemini perlu diperbarui di Supabase.':scanProblem(error)
-  }finally{clearTimeout(timeout);d.removeEventListener('close',cancel);if(button)button.disabled=false}
+  }finally{status.removeAttribute('aria-busy');clearTimeout(timeout);d.removeEventListener('close',cancel);if(button)button.disabled=false}
  }
  function parse(text){
   const matches=[...text.matchAll(/(\d[\d.,]*)\s*(ribu|rb|k|juta|jt)?\b/gi)]

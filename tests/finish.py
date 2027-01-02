@@ -13,6 +13,7 @@ with sync_playwright() as p:
   t.on('pageerror',lambda e:errors.append(str(e)))
   t.goto('http://localhost:%s/'%server.server_port)
   E=t.evaluate
+  E('go(1)')
   assert t.is_visible('.emptyJournal svg')
   E("""db.rows=[{id:1,space,kind:0,cat:'Belanja',note:'Susu',amount:15000,date:today+'T10:00'}];db.limits[key()]=14000;save();go(1)""")
   c=t.context.new_cdp_session(t)

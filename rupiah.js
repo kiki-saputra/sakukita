@@ -29,7 +29,7 @@ function formatRupiah(field){
   field.setSelectionRange(start,end)
  }
  const n=Number(digits),max=Number(field.dataset.max||maxRupiah),min=Number(field.dataset.min||0)
- field.setCustomValidity(n>max?'Maksimal '+money(max):digits&&n<min?'Minimal '+money(min):'')
+ field.setCustomValidity(!digits&&field.required?'Isi nominal dalam rupiah, ya.':n>max?'Nominal maksimal '+money(max)+'.':digits&&n<min?min===1?'Masukkan nominal lebih besar dari Rp0.':'Masukkan minimal '+money(min)+'.':'')
  if(field.id==='amt'){
   field.style.setProperty('--length',Math.max(7,display.length))
   document.getElementById('tripleZero').disabled=!n||n*1000>max

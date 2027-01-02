@@ -32,7 +32,7 @@ function emptyNotes(filtered=false){
  <path d="M33 5v10M61 5v10M31 28h32M31 39h23M31 50h19M31 61h13"/></g>
  <circle cx="72" cy="57" r="16" fill="var(--blue)" stroke="#1d344f"/>
  <path stroke="#1d344f" d="${filtered?'M83 69l10 10M67 57h10':'M65 57h14M72 50v14'}"/></svg>
- <h3>${filtered?'Catatan tidak ditemukan':'Belum ada catatan'}</h3>
+ <h3>${filtered?'Belum ketemu. Coba kata kunci lain, ya.':'Belum ada catatan'}</h3>
  <button class=link onclick="${filtered?'go(1)':'add()'}">${filtered?'Hapus filter dan pencarian':'Tambah catatan pertama'} ›</button></section>`
 }
 // Keep the last deletion reversible only while the account and snapshot are unchanged.
@@ -93,7 +93,7 @@ const polish=(()=>{
    lines.push('Usulan budget <b>'+money(average)+'</b> dari rata-rata pengeluaran tiga bulan sebelumnya.')
    if(sum(now)>average*1.3)lines.push('Pengeluaran sudah '+reportPercent((sum(now)/average-1)*100)+' di atas rata-rata bulanan.')
   }
-  const key=r=>r.note.trim().toLowerCase()
+  const key=r=>(r.note||'').trim().toLowerCase()
   const known=new Set([...now,...bills().map(b=>({note:b.name}))].map(key))
   for(const r of past[0]){
    if(!key(r)||known.has(key(r))||r.repeat||r.virtual||r.payment||r.occurrence)continue
@@ -194,7 +194,7 @@ if(page===0){
   $('#exploreHome').innerHTML=plus.home(metrics)
   if(panel){
    panel.innerHTML=studio.home(metrics)
-   panel.insertAdjacentHTML('beforeend',polish.advice(a))
+
   }
  }catch(error){
   console.error(error)
@@ -262,7 +262,7 @@ function stats(i){filter=i;render()}
 function breakdown(k){let m=new Map;for(let r of rows())if(r.kind===k)m.set(r.cat,(m.get(r.cat)||0)+r.amount);return '<section><h2>Rincian '+(k?'pemasukan':'pengeluaran')+'</h2>'+([...m].sort((a,b)=>b[1]-a[1]).map(([c,n])=>esc(c)+' · '+money(n)+'<progress max="'+sum(rows(),k)+'" value="'+n+'"></progress>').join('')||'Belum ada data.')+'</section>'}
 function distribution(){pop('Habisnya ke mana?',breakdown(0))}
 function number(title,n,fn){pop(title,'<form><input type=text inputmode="numeric" data-rp required data-min=0 value="'+n+'" name="sk-app1" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide">Simpan</button></form>');$('dialog form').onsubmit=e=>{e.preventDefault();fn(rupiahValue(e.target[0]));d.close();save()}}
-function wallet(){number('Saldo dasar Tunai sebelum patokan bulanan',db.wallet[space],v=>db.wallet[space]=v)}
+function wallet(){number('Saldo dasar Tunai sebelum patokan bulanan',db.wallet[space],v=>{db.wallet[space]=v;(db.cashReady??=[false,false])[space]=true})}
 function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=text inputmode="numeric" data-rp data-min=1 name="sk-total" autocomplete="off" spellcheck="false" autocorrect="off"></label><label>Jumlah orang<input id=count type=number value=2 min=1 name="sk-count" autocomplete="off" spellcheck="false" autocorrect="off"></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=rupiahValue($('#total'));$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
 function add(){pop('Mau catat apa?','<button class=wide onclick="studio.input()">✦ Catat cepat · teks & suara</button><button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
 function choose(i,expanded=false){
@@ -323,9 +323,9 @@ $('dialog form').onsubmit=e=>{
 
 }
 }
-function profile(){pop('Profil','<input id=aliasLabel maxlength=24 value="'+esc(db.name)+'" name="sk-aliasLabel" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
+function profile(renameOnly=false){if(!renameOnly&&$('#profileBadge').classList.contains('syncIssue'))return cloud.menu();pop('Profil','<input id=aliasLabel maxlength=24 value="'+esc(db.name)+'" name="sk-aliasLabel" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide" onclick="rename()">Simpan nama</button>')}
 function rename(){db.name=$('#aliasLabel').value.trim()||'Teman';d.close();save()}
-function settings(){pop('Preferensi',`<button class=wide onclick="plus.open()">Jelajah Saku</button><button class=wide onclick="personalizeHome()">Atur Beranda<small>Pilih dan urutkan bagian</small></button><button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Cloud dan sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile()">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
+function settings(){pop('Preferensi',`<button class=wide onclick="plus.open()">Jelajah Saku</button><button class=wide onclick="personalizeHome()">Atur Beranda<small>Pilih dan urutkan bagian</small></button><button class=wide onclick="privacyScan()">Privasi Smart Scan<small>Izin Gemini di perangkat ini</small></button><button class="wide" onclick="appLock.settings()">Kunci aplikasi<small>${appLock.enabled?'Aktif':'Nonaktif'} · Perangkat ini</small></button><button class="wide" onclick="cloud.menu()">Akun & Sinkronisasi<small class="cloudStatus" role="status">${esc(cloud.status())}</small></button><button class=wide onclick="notifications()">Notifikasi tagihan · ${localStorage.sakuNotify==='yes'?'Aktif':'Nonaktif'}</button><small>Saat aplikasi terbuka · ruang aktif · pengingat H−3</small>`+'<button class=wide onclick="profile(true)">Nama pengguna</button><button class=wide onclick="appearance()">Tema dan warna</button><button class=wide onclick="exportMenu()">Ekspor Excel / PDF</button><button class=wide onclick="csv()">Salin CSV bulan ini</button><button class=wide onclick="backup()">Unduh backup JSON</button><button class=wide onclick="restorePicker()">Pulihkan dari JSON</button><small>Unduh backup sebelum menghapus data perangkat.</small>')}
 function csv(){pop('CSV bulan ini','<textarea rows=10></textarea><button class="wide cta" onclick="copyCsv(this)">Salin</button>');$('textarea').value='Tanggal,Jenis,Kategori,Nominal,Catatan\n'+rows().map(r=>[r.date,r.kind?'Masuk':'Keluar',r.cat,r.amount,r.note].map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\n')}
 function copyCsv(b){$('textarea').select();b.textContent=document.execCommand('copy')?'Tersalin':'Salin teks secara manual'}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -337,7 +337,7 @@ const spaceOK=n=>n===0||n===1
 const collection=(xs,test)=>Array.isArray(xs)&&xs.every(x=>object(x)&&positive(x.id)&&test(x))&&new Set(xs.map(x=>x.id)).size===xs.length
 const limitsOK=x=>object(x)&&Object.entries(x).every(([k,v])=>validKey(k)&&Number.isSafeInteger(v)&&v>=0)
 function validData(x){
- return object(x)&&(!('bin' in x)||Array.isArray(x.bin)&&x.bin.every(b=>object(b)&&spaceOK(b.space)&&Number.isSafeInteger(b.time)&&Array.isArray(b.rows)&&b.rows.every(r=>object(r)&&r.space===b.space)&&Array.isArray(b.refs)&&b.refs.every(validRef)))&&(!('payday' in x)||positive(x.payday)&&x.payday<=31)&&validPlans(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&(g.track==null||Number.isSafeInteger(g.track)&&g.track>=0)&&Number.isSafeInteger(g.saved)&&g.saved>=0&&(!g.deposits||Array.isArray(g.deposits)&&g.deposits.every(s=>validDate(s+'T12:00')))))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
+ return object(x)&&(!('cashReady' in x)||Array.isArray(x.cashReady)&&x.cashReady.length===2&&x.cashReady.every(v=>typeof v==='boolean'))&&(!('bin' in x)||Array.isArray(x.bin)&&x.bin.every(b=>object(b)&&spaceOK(b.space)&&Number.isSafeInteger(b.time)&&Array.isArray(b.rows)&&b.rows.every(r=>object(r)&&r.space===b.space)&&Array.isArray(b.refs)&&b.refs.every(validRef)))&&(!('payday' in x)||positive(x.payday)&&x.payday<=31)&&validPlans(x)&&(!("goals" in x)||collection(x.goals,g=>spaceOK(g.space)&&typeof g.name==="string"&&positive(g.target)&&(g.track==null||Number.isSafeInteger(g.track)&&g.track>=0)&&Number.isSafeInteger(g.saved)&&g.saved>=0&&(!g.deposits||Array.isArray(g.deposits)&&g.deposits.every(s=>validDate(s+'T12:00')))))&&(!('skips' in x)||Array.isArray(x.skips)&&x.skips.every(validRef))&&typeof x.name==='string'&&['hide','light'].every(k=>!(k in x)||typeof x[k]==='boolean')&&
  Array.isArray(x.wallet)&&x.wallet.length===2&&x.wallet.every(Number.isSafeInteger)&&limitsOK(x.limits)&&(!("categories" in x)||object(x.categories)&&Object.entries(x.categories).every(([c,v])=>cats.includes(c)&&limitsOK(v)))&&
  collection(x.rows,r=>repeatOK(r)&&['payment','occurrence'].every(k=>!(k in r)||validRef(r[k]))&&spaceOK(r.space)&&spaceOK(r.kind)&&positive(r.amount)&&validDate(r.date)&&typeof r.cat==='string'&&typeof r.note==='string')&&
  collection(x.bills,b=>(!('cat' in b)||cats.includes(b.cat))&&repeatOK(b)&&typeof b.key==='string'&&validKey(b.key)&&positive(b.day)&&b.day<=31&&positive(b.amount)&&typeof b.name==='string')&&validFinance(x)&&validTemplates(x)
@@ -627,7 +627,7 @@ function scanProblem(error){
   IMAGE:'Foto gagal diproses. Coba foto ulang atau perkecil gambar.',
   RESPONSE:'Format hasil Gemini tidak sesuai.',
   PARAMETERS:'Google menolak format permintaan. Periksa konfigurasi scan-receipt.',
-  PROVIDER:'Layanan Gemini gagal merespons. Coba lagi nanti.',
+  PROVIDER:'Gemini sedang bermasalah. Coba lagi sebentar, ya.',
   BLOCKED:'Gemini menolak memproses foto ini.',
   INCOMPLETE:'Jawaban Gemini tidak lengkap.',
   TOTAL:'Gemini tidak menemukan total. Pastikan bagian bawah struk terlihat.',

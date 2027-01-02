@@ -16,7 +16,7 @@ with sync_playwright() as p:
   t.context.set_offline(True)
   t.reload();t.context.set_offline(False)
   E=t.evaluate
-  E("""month='2024-02';db.rows=[[1,0,5000],[8,0,7500],[13,1,10000],[29,0,250]].map(([day,kind,amount])=>({space,id:day,date:month+'-'+String(day).padStart(2,'0')+'T12:00',kind,amount,cat:kind?'Gaji':'Belanja',note:'Contoh'}));save();go(0)""")
+  E("""db.homeLayout=[{id:'flow',show:true}];month='2024-02';db.rows=[[1,0,5000],[8,0,7500],[13,1,10000],[29,0,250]].map(([day,kind,amount])=>({space,id:day,date:month+'-'+String(day).padStart(2,'0')+'T12:00',kind,amount,cat:kind?'Gaji':'Belanja',note:'Contoh'}));save();go(0)""")
   def value():return t.inner_text('#flowRecord strong')
   def mode(i):t.locator('.flowTabs button').nth(i).click()
   chart=t.locator('#flowChart')
@@ -50,6 +50,8 @@ with sync_playwright() as p:
   E("db.hide=true;go(0)")
   assert not t.query_selector('#flow')
   E("db.hide=false;db.rows=[];month='2025-05';go(0)")
+  assert not t.query_selector('#flow')
+  E("main.innerHTML=cashTrend();mountFlow()")
   assert t.is_disabled('#flowRecord')
   E("today='2025-05-01';flowState.mode=0;mountFlow()")
   assert chart.get_attribute('aria-valuemax')=='1'

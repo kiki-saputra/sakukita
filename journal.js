@@ -6,56 +6,53 @@ function shortRupiah(value){
  const amount=value/1000**unit
  return amount.toLocaleString('id-ID',{maximumFractionDigits:amount<10?1:0})+units[unit]
 }
+// The original zero cash default has no setup marker. Explicit monthly zeroes count.
+function walletReady(){
+ return db.wallet[space]!==0||db.cashReady?.[space]===true||
+  (db.monthOpenings||[]).some(x=>x.space===space&&x.month<=today.slice(0,7))||
+  (db.pockets||[]).some(x=>x.space===space)||
+  db.rows.some(r=>r.space===space&&r.kind===1&&r.date.slice(0,10)<=today)
+}
+function setupSteps(ready,limit){
+ return `<section class=firstSteps>
+ <div class=row><h2>Mulai dari sini</h2><small>${Number(ready)+Number(!!limit)} dari 2</small></div>
+ <button onclick="monthlyOpening()"><span>${ready?'✓':'1'}</span><div>${ready?'Saldo sudah diisi':'Isi saldo dulu'}<small>Saldo awal dompet bulan ini</small></div>›</button>
+ <button onclick="budgetEdit()"><span>${limit?'✓':'2'}</span><div>${limit?'Anggaran sudah diatur':'Atur anggaran bulanan'}<small>Batas pengeluaran tiap bulan</small></div>›</button>
+ </section>`
+}
 function homePage(a,out,limit){
- const last=offset(-1),prev=sum(rows(last))
- const delta=prev?reportPercent(Math.abs(out-prev)*100/prev):''
- const change=!prev?'Lihat rapor':prev===out?'Tetap':(out>prev?'▲ Naik ':'▼ Turun ')+delta
+ const current=month===today.slice(0,7),ready=walletReady()
+ const setup=current&&!db.hide&&(!ready||!limit)&&(!a.length||!ready)
  const total=db.hide?'••••••':money(out)
- const current=month===today.slice(0,7)
- const days=dayOf(month,31)
- const badge=current?'Hari '+Number(today.slice(-2))+' / '+days:days+' hari penuh'
- const alerts=db.hide?'':budgetPanel(a,limit,out,true)
- const recent=current?a.filter(r=>r.date.startsWith(today)):a
- return `<div class=welcome><em>${new Date().toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</em>
- <h1>Selamat ${['pagi','siang','sore','malam'][[11,15,18,24].findIndex(h=>new Date().getHours()<h)]}, <i>${esc(db.name)}.</i></h1><div id=exploreHome></div></div>
- <section class=overview>
-  <div class=overviewTitle><em>Sudah keluar · ${label(month).split(' ')[0]}</em><span>${badge}</span>
+ const recent=a.filter(r=>r.date.slice(0,10)<=today).slice(0,3)
+ const layout=homeLayout().filter(item=>item.show)
+ const greeting=['pagi','siang','sore','malam'][[11,15,18,24].findIndex(h=>new Date().getHours()<h)]
+ return `<div class=welcome>
+ <h1>Selamat ${greeting}, <i>${esc(db.name)}.</i></h1><div id=exploreHome></div></div>
+ ${setup?setupSteps(ready,limit):''}
+ ${setup&&!a.length?'':`<section class=overview>
+  <div class=overviewTitle><em>Pengeluaran · ${label(month)}</em>
    <button class=eye aria-label="${db.hide?'Tampilkan':'Sembunyikan'} nominal" onclick="db.hide=!db.hide;save()">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${db.hide?'<path d="M3 3L21 21"/>':''}</svg>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${db.hide?'<path d="M3 3L21 21"/>':''}</svg>
    </button>
   </div>
   <button class="big totalSpent" style="--digits:${total.length}" onclick="distribution()" aria-label="Rincian pengeluaran ${total}">${total} <span>⌄</span></button>
-  <button class=noteCount onclick="go(1)">${a.length} catatan <b>›</b></button>
-  <div class=overviewTools>
-   <button onclick="budgetEdit()">Atur budget<small>${!limit?'Belum diatur':db.hide?'••••':(out>limit?'Lebih ':'Sisa ')+money(Math.abs(limit-out))}</small>
-   ${limit&&!db.hide?`<progress class="${out>=limit?'high':out>=limit*.8?'near':''}" value="${out}" max="${limit}"></progress>`:''}</button>
-   <button onclick="go(4)"><b>${db.hide?'Lihat rapor':change}</b><small>${!prev?'Statistik bulan ini':'vs '+label(last)}</small></button>
-  </div>
-  ${limit&&!db.hide&&out>=limit*.8?`<small class=budgetWarning>${out>=limit?'Batas budget tercapai':'Budget sudah terpakai 80% atau lebih'}</small>`:''}
-  ${alerts}
- </section>
- ${homeLayout().filter(item=>item.show).map(({id})=>{
+  ${db.hide||setup?'':`<button class=homeBudget onclick="budgetEdit()">
+   ${limit?`<progress aria-label="Anggaran terpakai" class="${out>=limit?'high':out>=limit*.8?'near':''}" value="${out}" max="${limit}"></progress>
+   <span class=row><b>${out>limit?'Lebih ':'Sisa '}${money(Math.abs(limit-out))}</b><small>dari ${money(limit)}</small></span>`:'Atur anggaran bulanan ›'}
+  </button>`}
+ </section>`}
+ ${layout.map(({id})=>{
   switch(id){
-   case 'shortcuts':return ` <div class="row shortcuts">
-  <button class=yellow onclick="scanReceipt()">${shortcutArt(false)}<span><b>Scan struk</b>Dari foto</span></button>
-  <button class=purple onclick="split()">${shortcutArt(true)}<span><b>Bagi tagihan</b>Bagi rata bareng</span></button>
- </div>`
-   case 'insight':return '<div id="studioHome"></div>'
-   case 'week':return db.hide?'':weekChart(a)
-   case 'plan':return ` <button class="entry wide simulateLink" onclick="plus.buy()"><span>Kalau aku beli…<small>Cek sisa uang sampai gajian</small></span>›</button>`
-   case 'flow':return db.hide?'':'<div id="flowSlot"></div>'
-   case 'recent':return ` <div class=recentHeading><em>${current?'Hari ini':'Catatan terbaru'}</em><button class=link onclick="go(1)">Lihat semua ›</button></div>
- ${db.hide?'':recent.length?journalDays(recent,false,true):list([])}`
+   case 'shortcuts':return `<div class="row homeActions"><button class=cta onclick="add()">＋ Catat</button><button onclick="studio.input()">✦ Catat cepat</button></div>`
+   case 'insight':return db.hide||current&&!ready||!current&&!a.length?'':'<div id="studioHome"></div>'
+   case 'week':return db.hide||!out?'':weekChart(a)
+   case 'plan':return '<button class="entry wide simulateLink" onclick="plus.buy()"><span>Simulasi belanja<small>Cek sisa uang sampai gajian</small></span>›</button>'
+   case 'flow':return db.hide||!a.length?'':'<div id="flowSlot"></div>'
+   case 'recent':return db.hide||!recent.length?'':`<div class=recentHeading><em>Catatan terbaru</em><button class=link onclick="go(1)">Lihat semua ›</button></div>${journalDays(recent,false,true)}`
   }
  }).join('')}
  <button class="wide link arrangeHome" onclick="personalizeHome()">Atur Beranda</button>`
-}
-function shortcutArt(split){
- const receipt='<path d="M7 2H39V43L34 39L29 43L23 39L17 43L12 39L7 43Z" fill="#fff9e9"/><path d="M13 10H32M13 15H27M17 23V25M29 23V25M19 29Q23 34 27 29"/>'
- return `<svg viewBox="0 0 64 64" fill="none" stroke="#453c43" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true>
- ${split?`<g transform="translate(26 0) rotate(15) scale(.78)">${receipt}</g><g transform="translate(0 23) rotate(-12) scale(.91)">${receipt}</g><path d="M49 43V57M42 50H56" stroke="#8463ad" stroke-width="4"/>`:
- `<g transform="translate(26 0) rotate(7) scale(.74)">${receipt}</g><rect x="3" y="19" width="45" height="40" rx="12" fill="#fff5dd" stroke="#dfa944" stroke-width="3"/><path d="M11 32H18L21 28H31L34 32H40V49H11Z" fill="#ffdf99"/><circle cx="26" cy="40" r="6" fill="#fff9ef"/>`}
- </svg>`
 }
 function weekChart(a){
  const amounts=Array(7).fill(0)
@@ -199,7 +196,7 @@ function categoryArt(name,fallback){
 }
 
 const homeSections={
- shortcuts:'Scan & split bill',insight:'Catat cepat & Insight',week:'Pola mingguan',
+ shortcuts:'Catat & Catat cepat',insight:'Aman jajan & Insight',week:'Pola mingguan',
  plan:'Simulasi belanja',flow:'Arus kas',recent:'Catatan terbaru'
 }
 function homeLayout(saved=db.homeLayout){
@@ -207,11 +204,11 @@ function homeLayout(saved=db.homeLayout){
  if(Array.isArray(saved))for(const entry of saved){
   if(remaining.delete(entry?.id))items.push({id:entry.id,show:entry.show!==false})
  }
- return items.concat([...remaining].map(id=>({id,show:true})))
+ return items.concat([...remaining].map(id=>({id,show:['shortcuts','insight','recent'].includes(id)})))
 }
 function personalizeHome(){
  let draft=homeLayout()
- pop('Atur Beranda',`<p>Centang bagian yang ingin kamu lihat. Gunakan panah untuk mengubah urutannya.</p>
+ pop('Atur Beranda',`<p>Pilih bagian dan atur urutannya. Grafik muncul setelah ada transaksi.</p>
  <div id=homeOrder></div><button id=resetHome class="wide link">Kembali ke urutan awal</button>
  <button id=saveHome class="wide cta">Simpan Beranda</button>`)
  const list=$('#homeOrder')

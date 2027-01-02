@@ -53,7 +53,7 @@ function forecast(){
  const percent=n=>(100*n/pay).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'
  const result=$('#forecast')
  if(!pay||!validAmount(pay)||!validAmount(total)||items.some(i=>!validAmount(i.amount))){
-  result.textContent='Isi gaji dan biaya dalam rupiah bulat. Batas total Rp999.999.999.999.'
+  result.textContent=!pay?'Isi gaji lebih besar dari Rp0 untuk melihat pembagian.':'Gunakan rupiah bulat hingga Rp999.999.999.999.'
   return
  }
  result.innerHTML=`<div class=row><div class=salaryRing style="--share:${Math.min(100,100*total/pay)}%;--spent:${left<0?'#e47070':'#af93ed'}"></div>

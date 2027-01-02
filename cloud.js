@@ -10,7 +10,15 @@ const cloud = (() => {
  const data=()=>account?JSON.stringify(read()?.payload):localStorage.sakukitaWebV1
  let client, user, busy=false, timer, conflict, status='', lastError=''
  const unchanged=()=>localStorage.getItem(activeKey)===active
+ let issue=false
  function report(message){
+  if(/gagal|konflik|dijeda|belum tersinkron|tidak ditemukan|belum terhubung|ruang tidak cukup|offline|periksa pengaturan/i.test(message))issue=true
+  else if(message.startsWith('Tersinkron'))issue=false
+  const badge=document.getElementById('profileBadge')
+  if(badge){
+   badge.classList.toggle('syncIssue',issue)
+   badge.setAttribute('aria-label',issue?'Periksa sinkronisasi akun':'Profil')
+  }
   status=message
   for(const el of document.querySelectorAll('[data-cloud-status],.cloudStatus'))el.textContent=message
  }
@@ -60,7 +68,7 @@ const cloud = (() => {
  }
  function menu(){
   if(!config){
-   pop('Cloud opsional',`<p>Mode lokal aktif. Gunakan proyek Supabase milikmu yang sudah disiapkan.</p>
+   pop('Akun & Sinkronisasi',`<p>Mode lokal aktif. Gunakan proyek Supabase milikmu yang sudah disiapkan.</p>
    <form id=setupCloud><label>Project URL<input required type=url placeholder="https://….supabase.co"></label>
    <label>Publishable key<input required autocomplete=off placeholder="sb_publishable_…"></label>
    <small>Hanya kunci publik. Jangan masukkan secret key atau password database.</small>
@@ -76,7 +84,7 @@ const cloud = (() => {
    return
   }
   const loggedIn=user&&(!account||account===user.id)
-  pop('Cloud SakuKita',`<small>${esc(config.url)}</small>
+  pop('Akun & Sinkronisasi',`<small>${esc(config.url)}</small>
    <p>${account?'Salinan akun di perangkat':'Mode lokal'} · ${esc(user?.email||'Belum masuk')}</p>
    <p data-cloud-status role=status>${esc(status||lastError)}</p>
    ${!loggedIn?`<button class="wide cta" onclick="cloud.login()">Masuk dengan Google</button>

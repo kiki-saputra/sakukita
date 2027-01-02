@@ -104,7 +104,7 @@ function monthlyOpening(id=0,period=month){
  select.onchange=field.onchange=refresh
  refresh()
  function apply(remove){
-  if(version!==stored||stored!==cloud.data())return alert('Data sudah berubah. Buka ulang pengaturan saldo.')
+  if(version!==stored||stored!==cloud.data())return feedback('Data sudah berubah. Buka ulang pengaturan saldo.')
   const m=field.value,pocket=+select.value
   if(!validMonth(m)||m<'1000-01'||!wallets.some(w=>w.id===pocket))return
   const keep=(db.monthOpenings||[]).filter(r=>r.space!==space||r.pocket!==pocket||r.month!==m)
@@ -177,7 +177,7 @@ function transferForm(id){
  form.onsubmit=e=>{
   e.preventDefault()
   const from=+source.value,to=+target.value,value=rupiahValue(amount),date=$('#moveDate').value
-  if(!positive(value)||from===to||!balances.has(from)||!balances.has(to)||!validDate(date+'T00:00')||date>today)return alert('Periksa dompet, nominal, dan tanggal.')
+  if(!positive(value)||from===to||!balances.has(from)||!balances.has(to)||!validDate(date+'T00:00')||date>today)return feedback('Periksa dompet, nominal, dan tanggal.')
   if(spaceTransfers().some(t=>t.id!==id&&t.date===date&&t.amount===value&&t.from===from&&t.to===to)&&
    !confirm('Sudah ada transfer serupa pada tanggal ini. Simpan sebagai transfer terpisah?'))return
   if(date.slice(0,7)>=balances.get(from).start&&projected(from,-value)<0&&!confirm('Saldo dompet asal akan minus. Tetap catat transfer?'))return
@@ -198,7 +198,7 @@ function pocketEdit(id){
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
   const name=$('#pocketLabel').value.trim()
-  if(!name||pockets().some(w=>w.id!==id&&w.name.toLowerCase()===name.toLowerCase()))return alert('Isi nama dompet yang unik.')
+  if(!name||pockets().some(w=>w.id!==id&&w.name.toLowerCase()===name.toLowerCase()))return feedback('Isi nama dompet yang unik.')
   const data={id:id||uid(),space,name,opening:rupiahValue($('#pOpening'))}
   if(current)Object.assign(current,data)
   else (db.pockets??=[]).push(data)
@@ -311,8 +311,8 @@ function refreshReminders(){
 async function notifications(){
  if(localStorage.sakuNotify==='yes')localStorage.removeItem('sakuNotify')
  else{
-  if(!('Notification' in window)||!('serviceWorker' in navigator))return alert('Browser ini mendukung pengingat di aplikasi saja.')
-  if(await Notification.requestPermission()!=='granted')return alert('Notifikasi belum diizinkan. Pengingat tetap tampil di aplikasi.')
+  if(!('Notification' in window)||!('serviceWorker' in navigator))return feedback('Browser ini mendukung pengingat di aplikasi saja.')
+  if(await Notification.requestPermission()!=='granted')return feedback('Notifikasi belum diizinkan. Pengingat tetap tampil di aplikasi.')
   localStorage.sakuNotify='yes'
  }
  settings();refreshReminders()

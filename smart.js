@@ -150,9 +150,9 @@ function reviewScan(draft,source,text){
   const {separate,chosen,total,shop,day,positives}=update()
   if($('#rsSave').disabled)return
   const date=day+'T'+$('#rsTime').value
-  if(!validDate(date))return alert('Periksa tanggal.')
+  if(!validDate(date))return feedback('Periksa tanggal.')
   const pocket=+$('#pocket').value
-  if(!pockets().some(p=>p.id===pocket))return alert('Periksa dompet.')
+  if(!pockets().some(p=>p.id===pocket))return feedback('Periksa dompet.')
   const note=$('#rsNote').value.trim()
   const stamp=receiptKey(draft.shop||shop,draft.date,draft.amount)
   const recordedAt=iso(new Date()).slice(0,16)
@@ -171,7 +171,7 @@ function reviewScan(draft,source,text){
     allocated=next
     return value
    })
-   if(batch.some(x=>x.amount<=0))return alert('Diskon terlalu besar untuk dipisah. Simpan gabungan.')
+   if(batch.some(x=>x.amount<=0))return feedback('Diskon terlalu besar untuk dipisah. Simpan gabungan.')
    // Keep free items once, without creating zero-value transactions.
    batch[0].receipt.items.push(...chosen.filter(x=>x.amount===0))
   }else batch=[row(total,category.value,chosen.map(x=>label(x)+' '+money(x.amount)).join(', '),chosen)]
@@ -192,5 +192,6 @@ function reviewScan(draft,source,text){
   month=day.slice(0,7)
   d.close()
   go(1)
+  feedback("Struk tersimpan · "+batch.length+" catatan",true)
  }
 }

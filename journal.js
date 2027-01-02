@@ -29,7 +29,7 @@ function homePage(a,out,limit){
   <div class=overviewTools>
    <button onclick="budgetEdit()">Atur budget<small>${!limit?'Belum diatur':db.hide?'••••':(out>limit?'Lebih ':'Sisa ')+money(Math.abs(limit-out))}</small>
    ${limit&&!db.hide?`<progress class="${out>=limit?'high':out>=limit*.8?'near':''}" value="${out}" max="${limit}"></progress>`:''}</button>
-   <button onclick="go(4)"><b>${db.hide?'Lihat rapor':change}</b><small>${!prev?'Rapor '+label(month):'vs '+label(last)}</small></button>
+   <button onclick="go(4)"><b>${db.hide?'Lihat rapor':change}</b><small>${!prev?'Statistik bulan ini':'vs '+label(last)}</small></button>
   </div>
   ${limit&&!db.hide&&out>=limit*.8?`<small class=budgetWarning>${out>=limit?'Batas budget tercapai':'Budget sudah terpakai 80% atau lebih'}</small>`:''}
   ${alerts}
@@ -37,8 +37,8 @@ function homePage(a,out,limit){
  ${homeLayout().filter(item=>item.show).map(({id})=>{
   switch(id){
    case 'shortcuts':return ` <div class="row shortcuts">
-  <button class=yellow onclick="scanReceipt()">${shortcutArt(false)}<span><b>Scan struk</b>Foto, isi otomatis</span></button>
-  <button class=purple onclick="split()">${shortcutArt(true)}<span><b>Split bill</b>Bagi rata bareng</span></button>
+  <button class=yellow onclick="scanReceipt()">${shortcutArt(false)}<span><b>Scan struk</b>Dari foto</span></button>
+  <button class=purple onclick="split()">${shortcutArt(true)}<span><b>Bagi tagihan</b>Bagi rata bareng</span></button>
  </div>`
    case 'insight':return '<div id="studioHome"></div>'
    case 'week':return db.hide?'':weekChart(a)
@@ -109,28 +109,30 @@ function journalDays(items,grid,limitDays=false){
   groups.get(date).push(item)
  }
  if(grid)return journalCalendar(groups)
+ const wallets=new Map(pockets().map(w=>[w.id,w.name]))
  const days=[...groups]
  return (limitDays?days.slice(0,1):days).map(([date,records])=>{
   const net=sum(records,1)-sum(records)
   const counts=new Map()
-  for(const r of records)counts.set(matchKey(r),(counts.get(matchKey(r))||0)+1)
-  return `<details open class=daySheet id="day-${date}">
+  const keys=records.map(matchKey)
+  for(const k of keys)counts.set(k,(counts.get(k)||0)+1)
+  return `<details open class=daySheet style="--estimated:${100+records.length*72}px" id="day-${date}">
   <summary>
    <span class=dateBadge><span>${label(date.slice(0,7)).split(' ')[0]}</span>${date.slice(8)}</span>
    <span class=dayName>${weekNames[weekIndex(date)]}<small>${date.slice(0,4)}</small></span>
    <span class="dayTotal ${net>0?'positive':''}">${net<0?'−':net>0?'+':''}${money(Math.abs(net))}<small>${records.length} catatan <span>⌄</span></small></span>
   </summary>
-  ${records.map(r=>journalItem(r,counts.get(matchKey(r))>1)).join('')}
+  ${records.map((r,i)=>journalItem(r,counts.get(keys[i])>1,wallets)).join('')}
   </details>`
  }).join('')
 }
-function journalItem(r,similar){
+function journalItem(r,similar,wallets){
  const index=(r.kind?inc:cats).indexOf(r.cat)
  const icon=(r.kind?['💼','🎁','🏪','🎁','＋']:icons)[index]||'•'
  const color=r.kind?'#a6d4b6':reportColors[Math.max(index,0)%reportColors.length]
  return `<button class=noteItem data-record="${r.id}@${r.virtual||''}" onclick="transactionDetail(${r.id},'${r.virtual||''}')">
   <span aria-hidden=true class=noteIcon style="background:${color}">${categoryArt(r.cat,icon)}</span>
-  <span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(walletName(r))}</small>
+  <span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${esc(r.cat)} · ${r.date.slice(11,16)} · ${esc(wallets.get(r.pocket??0)??"Tunai")}</small>
    ${similar?'<small class=similar>Periksa · catatan serupa</small>':''}</span>
   <b class="${r.kind?'positive':''}">${r.kind?'+':'−'}${money(r.amount)}</b>
  </button>`

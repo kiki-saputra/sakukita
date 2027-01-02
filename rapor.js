@@ -31,8 +31,7 @@ function monthlyReport(entries,k=Number(filter===2)){
   room:'Pribadi',lastName:monthTitle(last),
   change:previous?(total>previous?'+':'')+reportPercent((total-previous)*100/previous):'—'}
 }
-function statisticsPage(entries){
- const r=monthlyReport(entries)
+function statisticsPage(entries,r=monthlyReport(entries)){
  const {k,title,name,year,total,previous,other,ranked,peak}=r
  const subtitle=title.toLowerCase()
  let start=0
@@ -64,8 +63,9 @@ function statisticsPage(entries){
  <section class=reportGroups>
   <div class=groupTitle><div><h2>Rincian <i>${subtitle}</i></h2>
    ${ranked.length?`<button onclick="reportEntries()">Semua ${ranked.length} kategori &nbsp;›</button>`:'<small>Belum ada '+subtitle+'.</small>'}</div>
-   <button onclick="studio.ring(event)" aria-label="Pilih bagian kategori" class=groupRing style="background:${gradient?'conic-gradient('+gradient+')':'var(--line)'}"></button>
+   <button ${ranked.length?'':'disabled'} aria-label="Geser atau gunakan panah untuk memilih kategori" class=groupRing style="background:${gradient?'conic-gradient('+gradient+')':'var(--line)'}"></button>
   </div>
+  <button id=sliceInfo hidden aria-live=polite></button>
   ${ranked.map((g,i)=>`${i===4?'<details class=moreGroups><summary>Lihat '+(ranked.length-4)+' kategori lainnya</summary>':''}<button class="groupRow ${g.value>=1e9?'largeGroup':''}" onclick="reportEntries(${i})" style="--group:${g.color}">
     <span aria-hidden=true>${categoryArt(g.name,g.icon)}</span><span>${esc(g.name)}</span><small>${reportPercent(g.share)}</small><b>${money(g.value)} ›</b>
     <span class=groupTrack><span style="width:${g.share}%"></span></span>
@@ -231,6 +231,45 @@ async function openMonthlyReport(download=false){
   d.append(canvas)
  }catch(error){
   console.error(error)
-  alert('Rapor gagal dibuat. Muat ulang aplikasi dan coba lagi.')
+  feedback('Rapor gagal dibuat. Muat ulang aplikasi dan coba lagi.')
+ }
+}
+// Reuse the displayed report while exploring slices. No database reads on drag.
+function bindCategoryRing({ranked}){
+ const ring=$('.groupRing'),info=$('#sliceInfo')
+ if(!ranked.length)return
+ let selected=-1
+ function select(i){
+  if(i===selected)return
+  selected=i
+  const g=ranked[i]
+  info.hidden=false
+  info.textContent=g.name+' · '+reportPercent(g.share)+' · '+money(g.value)+' ›'
+  info.style.setProperty('--slice',g.color)
+  info.onclick=()=>reportEntries(i)
+  ring.style.setProperty('--slice',g.color)
+  polish.buzz(6)
+ }
+ function locate(e){
+  const rect=ring.getBoundingClientRect()
+  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+  if(Math.hypot(x,y)<rect.width*.32)return
+  let angle=(Math.atan2(x,-y)/(2*Math.PI)+1)%1*100
+  const i=ranked.findIndex(g=>(angle-=g.share)<0)
+  if(i>=0)select(i)
+ }
+ ring.onpointerdown=e=>{
+  if(e.isPrimary&&e.button===0){ring.setPointerCapture(e.pointerId);locate(e)}
+ }
+ ring.onpointermove=e=>{if(ring.hasPointerCapture(e.pointerId))locate(e)}
+ ring.onclick=e=>{
+  if(!e.detail||selected<0)return reportEntries(selected<0?undefined:selected)
+  const rect=ring.getBoundingClientRect()
+  if(Math.hypot(e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)<rect.width*.32)reportEntries()
+ }
+ ring.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+  e.preventDefault()
+  select(selected<0?0:(selected+(e.key==='ArrowLeft'?-1:1)+ranked.length)%ranked.length)
  }
 }

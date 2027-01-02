@@ -3,11 +3,92 @@ const bulk=(()=>{
  let selected=new Map(),items=new Map(),bar,press,held,version
  const selector='#results .noteItem'
  const key=r=>r.id+'@'+(r.virtual||'')
+ let swipe,opened,swallowed
+ function closeSwipe(){
+  if(swipe)swipe.button.style.removeProperty('translate')
+  swipe=null
+  if(opened){
+   const {wrap,button}=opened
+   wrap.replaceWith(button)
+   opened=null
+  }
+ }
+ function reveal(button){
+  const r=items.get(button.dataset.record)
+  if(!r||bar||!button.isConnected||appLock.locked||d.open)return
+  const wrap=document.createElement('div')
+  wrap.className='swipeRow'
+  button.before(wrap)
+  wrap.innerHTML='<div class=swipeActions><button>Edit</button><button>Hapus</button></div>'
+  wrap.prepend(button)
+  opened={button,wrap}
+  const actions=wrap.querySelectorAll('.swipeActions button')
+  function act(remove){
+   closeSwipe()
+   if(appLock.locked||stored!==cloud.data())return feedback('Data berubah. Buka ulang Catatan.')
+   if(remove)erase(r.id,r.virtual)
+   else edit(r.id,0,r.virtual)
+  }
+  actions.forEach((action,index)=>{
+   action.onclick=()=>act(index===1)
+   // Some mobile browsers suppress the first synthetic click after a drag.
+   let tap
+   action.ontouchstart=e=>{tap=e.touches.length===1?e.touches[0]:null}
+   action.addEventListener('touchend',e=>{
+    const end=e.changedTouches[0]
+    if(!tap||!end||e.touches.length||!e.cancelable||!wrap.isConnected)return
+    e.preventDefault()
+    if(Math.hypot(end.clientX-tap.clientX,end.clientY-tap.clientY)<10&&
+       action.contains(document.elementFromPoint(end.clientX,end.clientY)))act(index===1)
+    tap=null
+   },{passive:false})
+  })
+  polish.buzz()
+ }
+ document.addEventListener('pointerdown',e=>{
+  swallowed=null
+  if(opened?.wrap.contains(e.target)&&e.target.closest('.swipeActions'))return
+  const button=e.target.closest(selector)
+  const closing=button&&button===opened?.button
+  closeSwipe()
+  if(closing){swallowed=button;return}
+  if(button&&!bar&&e.isPrimary&&e.button===0)swipe={button,id:e.pointerId,x:e.clientX,y:e.clientY}
+ },true)
+ document.addEventListener('pointermove',e=>{
+  if(!swipe||e.pointerId!==swipe.id)return
+  const dx=swipe.x-e.clientX,dy=Math.abs(e.clientY-swipe.y)
+  if(!swipe.drag){
+   if(dy>10||dx< -10||bar)return closeSwipe()
+   if(dx<12||dx<dy*1.5)return
+   cancelPress()
+   swipe.drag=true
+   swipe.button.setPointerCapture?.(e.pointerId)
+  }
+  swipe.button.style.translate=-Math.min(136,Math.max(0,dx))+'px'
+ })
+ document.addEventListener('pointerup',e=>{
+  if(!swipe||swipe.id!==e.pointerId)return
+  const {button,x,drag}=swipe
+  closeSwipe()
+  if(drag){
+   swallowed=button
+   if(x-e.clientX>=60)reveal(button)
+  }
+ })
+ document.addEventListener('pointercancel',closeSwipe)
+ document.addEventListener('visibilitychange',closeSwipe)
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSwipe()})
+ document.addEventListener('click',e=>{
+  if(swallowed&&e.detail&&e.target.closest(selector)===swallowed){
+   e.preventDefault();e.stopImmediatePropagation();swallowed=null
+  }
+ },true)
  function cancelPress(){
   clearTimeout(press?.timer)
   press=null
  }
  function reset(){
+  closeSwipe()
   cancelPress()
   if(bar){
    bar.remove()
@@ -38,6 +119,7 @@ const bulk=(()=>{
   if(on&&selected.size<=1)polish.buzz()
  }
  function start(){
+  closeSwipe()
   if(bar||!items.size||!document.querySelector(selector))return
   version=stored
   bar=document.createElement('div')
@@ -75,7 +157,7 @@ const bulk=(()=>{
   cancelPress()
   held=null
   const button=e.target.closest(selector)
-  if(!button||bar||!e.isPrimary||e.button!==0)return
+  if(!button||button===swallowed||bar||!e.isPrimary||e.button!==0)return
   press={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
    if(button.isConnected&&!document.hidden&&!d.open&&!appLock.locked){
     held=button
@@ -135,7 +217,7 @@ const bulk=(()=>{
   form.onsubmit=e=>{
    e.preventDefault()
    if(!bar||version!==stored||stored!==cloud.data()){
-    d.close();exit();render();alert('Catatan berubah. Pilih ulang sebelum melanjutkan.');return
+    d.close();exit();render();feedback('Catatan berubah. Pilih ulang sebelum melanjutkan.');return
    }
    if($('#bulkApply').disabled)return
    const changes=new Map(),extra=[],skips=new Set(db.skips||[])
@@ -150,7 +232,7 @@ const bulk=(()=>{
     }
     const r={...row}
     r.date=(get('day')||r.date.slice(0,10))+'T'+(get('clock')||r.date.slice(11,16))
-    if(!validDate(r.date))return alert('Periksa tanggal dan jam.')
+    if(!validDate(r.date))return feedback('Periksa tanggal dan jam.')
     if(get('cat'+r.kind))r.cat=get('cat'+r.kind)
     if(get('wallet'))r.pocket=Number(get('wallet'))
     if(get('skbulkRp'))r.amount=rupiahValue($('#bulkAmount'))

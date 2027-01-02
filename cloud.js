@@ -69,7 +69,7 @@ const cloud = (() => {
    $('#setupCloud').onsubmit=e=>{
     e.preventDefault()
     const url=e.target[0].value.trim().replace(/\/$/,''),key=e.target[1].value.trim()
-    if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!/^sb_publishable_[\w-]{15,}$/.test(key))return alert('Periksa Project URL dan publishable key.')
+    if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!/^sb_publishable_[\w-]{15,}$/.test(key))return feedback('Periksa Project URL dan publishable key.')
     localStorage.setItem(configKey,JSON.stringify({url,key}))
     location.reload()
    }

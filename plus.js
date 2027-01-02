@@ -4,24 +4,59 @@ const plus=(()=>{
  const loans=()=>(db.loans||[]).filter(l=>l.space===space&&remaining(l)>0)
  const total=(list,fn)=>list.reduce((s,x)=>s+fn(x),0)
  const menu=[
- ['Tanya Saku','Saran Gemini','chat()'],['Mampu beli?','Cek sisa harian','buy()'],
+ ['Tanya Saku','Ngobrol soal uang','chat()'],['Mampu beli?','Hitung sisa setelah belanja','buy()'],
  ['Wishlist','Target tabungan','wish()'],['Kalender finansial','Gaji & jatuh tempo','agenda()'],
  ['Langganan','Cek pola bulanan','subscriptions()'],['Utang & piutang','Cicilan & pelunasan','debt()'],
  ['Tantangan hemat','Hari tanpa belanja','challenge()'],['Saku Wrapped','Bulan & tahun','wrapped()'],
- ['Mesin waktu','3 · 6 · 12 bulan','future()'],['Privasi & data','Backup & sampah','security()']]
+ ['Mesin waktu','Proyeksi 3, 6, atau 12 bulan','future()']]
  function home(m){
-  if(db.hide)return ''
+  if(db.hide)return '<button class=link onclick="plus.open()">Jelajah ›</button>'
   const due=loans().filter(l=>l.due&&l.due<=today).length
   return `<div class=plusHome><div class=row><div>
   <small>${live()&&m?m.days+' hari menuju gajian':label(month)} · <span class=cloudStatus>${esc(cloud.status())}</span></small></div>
   <button class=pill onclick="plus.open()">Jelajah ›</button></div>
   ${due?`<button class=link onclick="plus.debt()">${due} utang atau piutang jatuh tempo ›</button>`:''}</div>`
  }
+ const groups=[
+  ['Harian',[0,1,3,5]],
+  ['Rencana',[2,6,8]],
+  ['Laporan',[4,7]]
+ ]
+ const paths=[
+  'M4 4h16v13H9l-5 4z M8 9h8M8 13h5',
+  'M4 8h16l-1 13H5z M9 10V6a3 3 0 0 1 6 0v4',
+  'M12 21 3 12C-1 5 8 1 12 7c4-6 13-2 9 5z',
+  'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M8 15h3',
+  'M20 8a9 9 0 0 0-16 0M4 4v5h5M4 16a9 9 0 0 0 16 0m0 4v-5h-5',
+  'M3 8h18l-5-5M21 16H3l5 5',
+  'M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6m-5 0h10',
+  'M4 20V10m8 10V4m8 16v-7',
+  'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v6l4 2'
+ ]
+ let group=0
  function open(){
-  pop('Jelajah Saku',`<small>${label(month)} · ${space?'Keluarga':'Pribadi'}</small><div class=toolsGrid>${menu.map(([name,hint,action],i)=>`<button onclick="plus.${action}"><em>${String(i+1).padStart(2,'0')}</em><b>${name}</b><small>${hint}</small></button>`).join('')}</div>`)
+  pop('Jelajah Saku',`<div class=explore>
+   <small>${space?'Keluarga':'Pribadi'} · ${label(month)}</small>
+   <div class="row tabs">${groups.map(([name])=>`<button>${name}</button>`).join('')}</div>
+   <div class=toolsGrid></div>
+   <button class="wide link" onclick="plus.security()">Privasi & data ›</button></div>`)
+  const buttons=[...d.querySelectorAll('.explore .tabs button')]
+  function select(i){
+   group=i
+   buttons.forEach((b,n)=>{
+    b.classList.toggle('active',n===i)
+    b.setAttribute('aria-pressed',String(n===i))
+   })
+   $('.toolsGrid').innerHTML=groups[i][1].map(n=>{
+    const [name,hint,action]=menu[n]
+    return `<button data-tool="${n}" onclick="plus.${action}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]}"/></svg><span>${name}<small>${hint}</small></span>›</button>`
+   }).join('')
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>select(i))
+  select(group)
  }
  function show(title,html){
-  pop(title,'<button class=link onclick="plus.open()">‹ Jelajah Saku</button><div class=plusPanel>'+html+'</div>')
+  pop(title,'<button class="link exploreBack" aria-label="Kembali ke Jelajah Saku" onclick="plus.open()">‹ Jelajah</button><div class=plusPanel>'+html+'</div>')
  }
  // In-memory only. General and personal chats never share context.
  let session
@@ -29,7 +64,7 @@ const plus=(()=>{
   const owner=JSON.stringify([cloud.scanKey(),space,month])
   if(session?.owner!==owner)session={owner,general:[],personal:[]}
   const turns=personal?session.personal:session.general
-  const m=personal?studio.metrics():null
+  const m=personal?rows().filter(r=>r.date.slice(0,10)<=today):null
   show('Tanya Saku',`<div class="row tabs">
    <button class="${personal?'':'active'}" id=general>Umum</button>
    <button class="${personal?'active':''}" id=personal>Keuanganku</button></div>
@@ -37,9 +72,9 @@ const plus=(()=>{
    <button class=link id=clearChat>Hapus obrolan</button></div>
    <div id=thread role=log aria-label="Percakapan" tabindex=0></div>
    <textarea rows=2 maxlength=320 id=question aria-label="Pertanyaan" placeholder="Tulis pertanyaanmu…" autocomplete=off></textarea>
-   <small>Yang dikirim ke Google Gemini via Supabase saat kamu setuju hanya pertanyaan dan hingga 4 tanya jawab terakhir di tab ini${personal?', beserta bulan, tanggal hari ini, total pemasukan, pengeluaran dan budget':''}. Hindari data pribadi.</small>
-   <button class="wide cta" id=consult>Setuju & kirim ↑</button>
-   <button class="wide link" id=simulate>Simulasikan pembelian</button>`)
+   <small>Google Gemini menerima pesan dan maks. 4 tanya jawab terakhir via Supabase${personal?', termasuk periode, tanggal hari ini, total masuk, keluar dan budget':''}. Hindari data pribadi.</small>
+   <button class="wide cta" id=consult>Setuju & kirim ↑</button>`)
+  $('.exploreBack').insertAdjacentHTML('afterend','<button class=link id=simulate>Simulasi beli ›</button>')
   const thread=$('#thread'),input=$('#question'),send=$('#consult'),clear=$('#clearChat')
   const tabs=[$('#general'),$('#personal')]
   tabs.forEach((button,i)=>button.onclick=()=>{if(!!i!==personal)chat(!!i)})
@@ -51,9 +86,20 @@ const plus=(()=>{
    thread.append(p)
    return p
   }
+  tabs.forEach((button,i)=>button.setAttribute('aria-pressed',String(!!i===personal)))
   function draw(){
    thread.replaceChildren()
-   if(!turns.length)bubble(personal?'Mau cek pengeluaran atau susun budget bulan ini?':'Mau bahas dana darurat, investasi, atau simulasi kalau punya Rp100 juta?','answer')
+   if(!turns.length){
+    bubble(personal?'Mau kita cek anggaran bulan ini?':'Apa yang lagi kamu pikirkan soal uang?','answer')
+    const prompts=personal?['Berapa sisa budgetku?', 'Bagaimana cara hemat bulan ini?']:['Mulai dana darurat dari mana?', 'Emas atau deposito?']
+    for(const text of prompts){
+     const chip=document.createElement('button')
+     chip.className='suggestion'
+     chip.textContent=text
+     chip.onclick=()=>{input.value=text;input.focus()}
+     thread.append(chip)
+    }
+   }
    for(const turn of turns){
     bubble(turn.q,'mine')
     bubble(turn.a,'answer')
@@ -68,8 +114,13 @@ const plus=(()=>{
    if(send.disabled)return
    if(owner!==JSON.stringify([cloud.scanKey(),space,month]))return chat()
    const body={task:'question',text:q,history:turns.slice(-4)}
-   if(personal)Object.assign(body,{month,today,income:m.income,spent:m.spent,cap:m.cap||0})
+   if(personal)Object.assign(body,{month,today,income:sum(m,1),spent:sum(m),cap:inherited(db.limits)||0})
    if(!turns.length)thread.replaceChildren()
+   const error=thread.querySelector('.chatError')
+   if(error?.previousElementSibling?.textContent===q){
+    error.previousElementSibling.remove()
+    error.remove()
+   }
    bubble(q,'mine')
    const answer=bubble('','typing')
    input.value=''
@@ -92,6 +143,13 @@ const plus=(()=>{
      controls.forEach(b=>b.disabled=false)
      if(!ok&&!input.value)input.value=q
      answer.className=ok?'answer':'chatError'
+     if(!ok){
+      const retry=document.createElement('button')
+      retry.className='link'
+      retry.textContent='Gunakan pertanyaan ini'
+      retry.onclick=()=>{input.value=q;input.focus()}
+      answer.append(retry)
+     }
      reveal()
     }
    }
@@ -103,19 +161,19 @@ const plus=(()=>{
   return false
  }
  // Include upcoming entries once. A payment row already suppresses its bill.
- function beforePayday(day){
+ function beforePayday(day,entries){
   const date=new Date(day+'T12:00')
   date.setDate(date.getDate()-1)
-  return reserveThrough(iso(date).slice(0,10))
+  return reserveThrough(iso(date).slice(0,10),entries)
  }
- function reserveThrough(until){
+ function reserveThrough(until,entries){
   let reserved=total(dueBills(until),b=>b.amount)
   reserved+=total(loans().filter(l=>!l.type&&l.due&&l.due<=until),remaining)
   const cursor=new Date(today.slice(0,7)+'-01T12:00')
   for(let i=0;i<=13;i++){
    const period=iso(cursor).slice(0,7)
    if(period>until.slice(0,7))break
-   reserved+=sum(rows(period).filter(r=>r.date.slice(0,10)>today&&r.date.slice(0,10)<=until))
+   reserved+=sum((i===0&&entries?entries:rows(period)).filter(r=>r.date.slice(0,10)>today&&r.date.slice(0,10)<=until))
    cursor.setMonth(cursor.getMonth()+1)
   }
   return reserved
@@ -147,7 +205,7 @@ const plus=(()=>{
     $('dialog form').onsubmit=e=>{
      e.preventDefault()
      const n=rupiahValue($('#deposit'))
-     if(!(n>0&&n<=g.target-g.saved))return alert('Isi antara Rp1 dan '+money(g.target-g.saved))
+     if(!(n>0&&n<=g.target-g.saved))return feedback('Isi antara Rp1 dan '+money(g.target-g.saved))
      g.saved+=n;g.deposits=[...new Set([...(g.deposits||[]),today])]
      save();wish()
     }
@@ -201,9 +259,9 @@ const plus=(()=>{
   const batch=db.bin[index]
   if(!fresh(batch)||batch.space!==space)return security()
   const next={...db,rows:db.rows.concat(batch.rows),skips:(db.skips||[]).filter(k=>!batch.refs.includes(k)),bin:db.bin.filter(b=>b!==batch)}
-  if(!validData(next))return alert('Periksa dompet dan data terkait sebelum memulihkan.')
+  if(!validData(next))return feedback('Periksa dompet dan data terkait sebelum memulihkan.')
   const conflicts=batch.rows.some(r=>db.rows.some(x=>r.payment&&x.payment===r.payment||r.occurrence&&x.occurrence===r.occurrence||x.space===space&&matchKey(x)===matchKey(r)))
-  if(conflicts||batch.refs.some(k=>!db.skips?.includes(k)))return alert('Data sudah berubah atau ada transaksi serupa. Periksa catatan dulu.')
+  if(conflicts||batch.refs.some(k=>!db.skips?.includes(k)))return feedback('Data sudah berubah atau ada transaksi serupa. Periksa catatan dulu.')
   if(!confirm('Pulihkan seluruh kelompok catatan ini?'))return
   db=next;save();security()
  }
@@ -212,7 +270,7 @@ const plus=(()=>{
   if(!raw)return
   try{
    if(localStorage.getItem(copyKey+'.on'))localStorage.setItem(copyKey,JSON.stringify({time:Date.now(),raw}))
-  }catch{alert('Perubahan tersimpan, tetapi backup lokal gagal. Periksa ruang penyimpanan.')}
+  }catch{feedback('Perubahan tersimpan, tetapi backup lokal gagal. Periksa ruang penyimpanan.')}
  }
  function security(){
   const on=localStorage.getItem(copyKey+'.on'),copy=JSON.parse(localStorage.getItem(copyKey)||'null')

@@ -26,6 +26,8 @@ with sync_playwright() as p:
    t.wait_for_selector('#consult:enabled')
    assert E("""(()=>{const el=document.querySelector('#thread'),last=el.lastElementChild
     return last.getBoundingClientRect().top<el.getBoundingClientRect().bottom&&last.getBoundingClientRect().bottom>el.getBoundingClientRect().top})()""")
+  t.locator('.suggestion').first.click()
+  assert t.input_value('#question') and E('requests.length===0')
   send('Kalau punya 100 juta, diapain ya?')
   respond('Contoh simulasi dana darurat. '*30)
   send('Kalau untuk rumah?')

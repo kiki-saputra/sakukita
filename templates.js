@@ -65,7 +65,7 @@ function useTemplate(id){
 function nameTemplate(id){
  if(!$('#amt').reportValidity())return
  const category=(kind?inc:cats)[cat]
- if(!category)return alert('Pilih kategori terlebih dahulu.')
+ if(!category)return feedback('Pilih kategori terlebih dahulu.')
  const current=roomTemplates().find(item=>item.id===id)
  const data={space,kind,cat:category,amount:rupiahValue($('#amt')),pocket:+$('#pocket').value,note:$('#note').value}
  const editor=document.createElement('dialog')
@@ -82,8 +82,8 @@ function nameTemplate(id){
  editor.querySelector('form').onsubmit=e=>{
   e.preventDefault()
   const name=$('#presetLabel').value.trim()
-  if(!name)return alert('Isi nama template.')
-  if(roomTemplates().some(t=>t.id!==id&&t.name.toLowerCase()===name.toLowerCase()))return alert('Nama sudah dipakai. Gunakan nama lain atau ubah template yang ada.')
+  if(!name)return feedback('Isi nama template.')
+  if(roomTemplates().some(t=>t.id!==id&&t.name.toLowerCase()===name.toLowerCase()))return feedback('Nama sudah dipakai. Gunakan nama lain atau ubah template yang ada.')
   const item={...data,name,id:id??uid()}
   if(current)Object.assign(current,item)
   else (db.templates??=[]).push(item)

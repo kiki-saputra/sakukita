@@ -237,6 +237,7 @@ const appLock=(()=>{
   return null
  }
  function lock(){
+  document.getElementById("feedback")?.remove()
   forgetSession()
   autoBio=null
   cancelBio()

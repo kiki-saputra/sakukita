@@ -1,3 +1,40 @@
+// Keep validation feedback next to the active form, including modal forms.
+function feedback(message,success=false,action){
+ document.getElementById('feedback')?.remove()
+ if(appLock.locked)return
+ const box=document.createElement('aside')
+ box.id='feedback'
+ box.className=success?'ok':'problem'
+ box.setAttribute('role',success?'status':'alert')
+ const label=document.createElement('span')
+ label.textContent=message
+ const close=document.createElement('button')
+ close.textContent='✕'
+ close.setAttribute('aria-label','Tutup pesan')
+ close.onclick=()=>box.remove()
+ box.append(label)
+ if(action){
+  const editButton=document.createElement('button')
+  editButton.textContent='Edit'
+  editButton.onclick=()=>{box.remove();action()}
+  box.append(editButton)
+ }
+ box.append(close)
+ const parent=d.open?d:document.body
+ parent.append(box)
+ setTimeout(()=>box.remove(),success?4500:8500)
+}
+function emptyNotes(filtered=false){
+ return `<section class=emptyJournal>
+ <svg width="104" height="86" viewBox="0 0 104 86" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+ <rect x="31" y="10" width="51" height="65" rx="8" transform="rotate(12 56 43)" fill="var(--detail)" stroke="none" opacity=".4"/>
+ <g transform="rotate(-8 49 43)" stroke="#584a30"><rect x="20" y="9" width="55" height="68" rx="7" fill="#ffedbd"/>
+ <path d="M33 5v10M61 5v10M31 28h32M31 39h23M31 50h19M31 61h13"/></g>
+ <circle cx="72" cy="57" r="16" fill="var(--blue)" stroke="#1d344f"/>
+ <path stroke="#1d344f" d="${filtered?'M83 69l10 10M67 57h10':'M65 57h14M72 50v14'}"/></svg>
+ <h3>${filtered?'Catatan tidak ditemukan':'Belum ada catatan'}</h3>
+ <button class=link onclick="${filtered?'go(1)':'add()'}">${filtered?'Hapus filter dan pencarian':'Tambah catatan pertama'} ›</button></section>`
+}
 // Keep the last deletion reversible only while the account and snapshot are unchanged.
 const polish=(()=>{
  let timer
@@ -46,10 +83,10 @@ const polish=(()=>{
   }
   return {term:raw.replace(pattern,'').trim(),first:iso(start).slice(0,10),last:iso(end).slice(0,10)}
  }
- function advice(){
+ function advice(entries=rows()){
   if(db.hide)return ''
   const past=[1,2,3].map(i=>rows(offset(-i)).filter(r=>!r.kind))
-  const now=rows().filter(r=>!r.kind&&r.date.slice(0,10)<=today)
+  const now=entries.filter(r=>!r.kind&&r.date.slice(0,10)<=today)
   const average=Math.round(past.reduce((n,a)=>n+sum(a),0)/3)
   const lines=[]
   if(past.every(a=>a.length)){
@@ -79,8 +116,8 @@ const initialData='{"rows":[],"limits":{},"bills":[],"wallet":[0,0],"name":"Tema
 const space=0 // Personal only. Keep legacy records separate in storage.
 let db=JSON.parse(cloud.data()||initialData),month=today.slice(0,7),page=0,filter=0,kind=0,cat=0,term=''
 const cats='Rumah|Langganan|Pulsa|Pendidikan|Kafe & Resto|Pesan Antar|Transport|Bensin|Parkir|Belanja|Minimarket|Laundry|Kesehatan|Perawatan Tubuh|Salon|Skincare|Hadiah|Bioskop|Staycation|Game|Anabul|Sedekah|Investasi|Olahraga|Cicilan|Fashion|Elektronik|Keluarga|Lainnya'.split('|'),icons=Array.from('🏠📺📡🎓🍜🛵🚙⛽🅿🛍🏪👔🏥🧴✂🧼🎁🎬🏨🎮🐱💚📈🏋💳👕📱👪••'),inc=['Gaji','Bonus','Usaha','Hadiah','Lainnya']
-const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;initRupiah(d);if(!d.open)d.showModal();d.scrollTop=0}
-function go(i){salaryTab=0;filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
+const key=()=>space+month,save=()=>{if(persist())render()},rows=(m=month)=>records(m).sort((a,b)=>b.date.localeCompare(a.date)),sum=(a,k=0)=>a.reduce((n,r)=>n+(r.kind===k?r.amount:0),0),offset=n=>{let t=new Date(month+'-01T12:00');t.setMonth(t.getMonth()+n);return iso(t).slice(0,7)},label=m=>new Date(m+'-01').toLocaleString('id-ID',{month:'short',year:'numeric'}),tabs=(a,v,f)=>'<div class="row tabs">'+a.map((x,i)=>'<button class="'+(v===i?'active':'')+'" onclick="'+f+'('+i+')">'+x+'</button>').join('')+'</div>',pop=(title,html)=>{document.getElementById("feedback")?.remove();d.innerHTML='<header><h2>'+title+'</h2><button onclick="d.close()">✕</button></header>'+html;initRupiah(d);if(!d.open)d.showModal();d.scrollTop=0}
+function go(i){document.getElementById("feedback")?.remove();salaryTab=0;filters={};page=i;term='';filter=0;render();scrollTo(0,0)}
 function shift(n){month=offset(n);go(page)}
 function periodPick(){pop('Pilih bulan','<input type=month value="'+month+'" onchange="if(this.value){month=this.value;d.close();go(page)}"><button class="wide cta" onclick="month=today.slice(0,7);d.close();go(page)">Bulan ini</button>')}
 let stored=cloud.data()
@@ -89,7 +126,7 @@ function persist(){
   db=JSON.parse(cloud.data()||initialData)
   stored=cloud.data()
   render()
-  alert('Data berubah di jendela lain. Periksa catatan sebelum mencoba lagi.')
+  feedback('Data berubah di jendela lain. Periksa catatan sebelum mencoba lagi.')
   return false
  }
  try{
@@ -102,7 +139,7 @@ function persist(){
   return true
  }catch{
   db=JSON.parse(stored||initialData)
-  alert('Belum tersimpan. Periksa ruang penyimpanan perangkat.')
+  feedback('Belum tersimpan. Periksa ruang penyimpanan perangkat.')
   return false
  }
 }
@@ -113,7 +150,7 @@ function matchKey(r){
 function list(a){
  const counts=new Map()
  for(const r of a)counts.set(matchKey(r),(counts.get(matchKey(r))||0)+1)
- return a.map(r=>`<button class=entry onclick="transactionDetail(${r.id},'${r.virtual||""}')"><span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${r.date.replace('T',' ')} · ${esc(r.cat)} · ${esc(walletName(r))}</small>${counts.get(matchKey(r))>1?'<small class="similar">Periksa · catatan serupa</small>':''}</span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||'<section class=center><div class=receipt>•‿•</div><p>Belum ada catatan.</p><button class=link onclick="add()">Mulai sekarang →</button></section>'}
+ return a.map(r=>`<button class=entry onclick="transactionDetail(${r.id},'${r.virtual||""}')"><span><span class=txTitle>${esc(transactionTitle(r))}</span><small>${r.date.replace('T',' ')} · ${esc(r.cat)} · ${esc(walletName(r))}</small>${counts.get(matchKey(r))>1?'<small class="similar">Periksa · catatan serupa</small>':''}</span>${r.kind?'+':'−'} ${money(r.amount)}</button>`).join('')||emptyNotes()}
 const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate
 const easing='cubic-bezier(.2,.75,.25,1)'
 let lastPage
@@ -153,11 +190,11 @@ if(page===0){
  main.innerHTML=homePage(a,out,limit)
  const panel=$('#studioHome')
  try{
-  const metrics=studio.metrics()
+  const metrics=panel&&!db.hide?studio.metrics(a):null
   $('#exploreHome').innerHTML=plus.home(metrics)
   if(panel){
-  panel.innerHTML=studio.home(metrics)
-  panel.insertAdjacentHTML('beforeend',polish.advice())
+   panel.innerHTML=studio.home(metrics)
+   panel.insertAdjacentHTML('beforeend',polish.advice(a))
   }
  }catch(error){
   console.error(error)
@@ -177,7 +214,9 @@ if(page===0){
 }
 if(page===1)notesPage()
 if(page===4){
- main.innerHTML=statisticsPage(a)
+ const report=monthlyReport(a)
+ main.innerHTML=statisticsPage(a,report)
+ bindCategoryRing(report)
  try{main.insertAdjacentHTML('beforeend',studio.heat(a))}catch(error){console.error(error)}
 }
 if(page===5&&!salaryTab){
@@ -252,7 +291,7 @@ showTemplates()
 $('dialog form').onsubmit=e=>{
  e.preventDefault()
  const date=$('#when').value
- if(!validDate(date))return alert('Periksa tanggal dan jam.')
+ if(!validDate(date))return feedback('Periksa tanggal dan jam.')
  const value={pocket:+$('#pocket').value,id:virtual?uid():id||uid(),space,date,amount:rupiahValue($('#amt')),note:$('#note').value,kind,cat:(kind?inc:cats)[cat]}
  value.recordedAt=(!virtual&&r?.recordedAt)||(!r||virtual?iso(new Date()).slice(0,16):undefined)
  if(scan){
@@ -280,11 +319,7 @@ $('dialog form').onsubmit=e=>{
  month=date.slice(0,7)
  d.close()
  go(1)
- const saved=document.createElement('button')
- saved.className='wide cta saved'
- saved.textContent='Tersimpan · '+money(value.amount)+' · '+date.slice(0,10)
- saved.onclick=()=>edit(value.id)
- main.prepend(saved)
+ feedback('Tersimpan · '+money(value.amount),true,()=>edit(value.id))
 
 }
 }
@@ -398,21 +433,23 @@ function inherited(table={}){
 }
 function meter(name,total,limit){
  const ratio=total/limit
- const warning=ratio>=1?'Batas 100% tercapai':ratio>=.8?'Sudah mencapai 80%':''
+ const warning=total>limit?'Lebih '+money(total-limit):total===limit?'Budget habis':'Sisa '+money(limit-total)
  return `<div class="meter ${ratio>=1?'over':ratio>=.8?'near':''}">
  <b>${name}</b> · ${Math.floor(ratio*100)}%
- <progress max="${limit}" value="${total}"></progress>
+ <progress aria-label="${name}" max="${limit}" value="${total}"></progress>
  <small>${money(total)} dari ${money(limit)}</small>
- ${warning?'<strong>⚠ '+warning+'</strong>':''}</div>`
+ <strong>${warning}</strong></div>`
 }
 function budgetPanel(a,limit,out,alertsOnly=false){
- let html=`<button class="wide entry" onclick="budgetEdit()"><span>Atur budget<small>${limit?'Sisa '+money(limit-out):'Total dan per kategori'}</small></span>›</button>`
+ let html=`<button class="wide entry" onclick="budgetEdit()"><span>Atur budget<small>${limit?(out>limit?'Lebih ':'Sisa ')+money(Math.abs(limit-out)):'Total dan per kategori'}</small></span>›</button>`
  if(alertsOnly)html=''
  else if(limit)html+=meter('Total',out,limit)
+ const totals=new Map()
+ for(const r of a)if(r.kind===0)totals.set(r.cat,(totals.get(r.cat)||0)+r.amount)
  for(const c of cats){
   const max=inherited(db.categories?.[c])
   if(!max)continue
-  const spent=sum(a.filter(r=>r.cat===c))
+  const spent=totals.get(c)||0
   if(!alertsOnly||spent>=max*.8)html+=meter(c,spent,max)
  }
  return html
@@ -550,12 +587,12 @@ function searchRows(){
  const nominal=/^(?:rp\s*)?[\d.,\s]+$/.test(term)?Number(term.replace(/\D/g,'')):null
  const food=term==='makan'
  const matches=r=>(!flowKind||r.kind===Number(flowKind))&&(!categoryFilter||r.cat===categoryFilter)&&
-  (r.amount===nominal||food&&['Kafe & Resto','Pesan Antar'].includes(r.cat)||(r.note+' '+r.cat).toLowerCase().includes(term))
- const history=()=>rows('').concat(db.rows.filter(r=>r.space===space&&r.date.slice(0,10)>today))
+  (!term||r.amount===nominal||food&&['Kafe & Resto','Pesan Antar'].includes(r.cat)||(r.note+' '+r.cat).toLowerCase().includes(term))
+ const history=()=>records('').concat(db.rows.filter(r=>r.space===space&&r.date.slice(0,10)>today))
  const found=all?history().filter(matches):[]
  if(!all){
   for(let m=first.slice(0,7);m<=last.slice(0,7);){
-   found.push(...rows(m).filter(r=>r.date.slice(0,10)>=first&&r.date.slice(0,10)<=last&&matches(r)))
+   found.push(...records(m).filter(r=>r.date.slice(0,10)>=first&&r.date.slice(0,10)<=last&&matches(r)))
    if(m===last.slice(0,7))break
    m=+m.slice(5)===12?(+m.slice(0,4)+1)+'-01':m.slice(0,5)+String(+m.slice(5)+1).padStart(2,'0')
   }
@@ -567,7 +604,7 @@ function searchRows(){
  const scopeInfo=all||count||query?`<small class=scopeInfo>${flowKind?(flowKind==='0'?'Pengeluaran':'Pemasukan')+' · ':''}${scope} · ${found.length} catatan</small>`:''
  const outside=other?`<button class="link otherMonths" onclick="allMonths()">${other} catatan di luar periode · Lihat semua →</button>`:''
  results.innerHTML=scopeInfo+(!found.length||count||term?outside:'')+
-  (found.length?journalDays(found,filters.grid):'<section class=emptyJournal><span aria-hidden=true>✎</span><h3>Tidak ada catatan yang cocok.</h3><button class=link onclick="go(1)">Reset pencarian</button></section>')+
+  (found.length?journalDays(found,filters.grid):emptyNotes(!!(count||query||all)))+
   (found.length&&!count&&!term?outside:'')
 }
 try{
@@ -681,7 +718,7 @@ async function readPhoto(file,key,prepared){
   badge.onclick=()=>{
    if(appLock.locked)return
    if(key!==cloud.scanKey())return badge.remove()
-   if(space!==owner)return alert('Kembali ke ruang saat scan dimulai.')
+   if(space!==owner)return feedback('Kembali ke ruang saat scan dimulai.')
    badge.remove()
    action()
   }

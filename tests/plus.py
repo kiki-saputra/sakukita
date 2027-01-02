@@ -18,7 +18,10 @@ with sync_playwright() as p:
   assert E('document.body.scrollWidth<=innerWidth')
   for i in range(10):
    E('plus.open()')
-   t.locator('.toolsGrid button').nth(i).click()
+   if i==9:t.click('.explore .wide')
+   else:
+    t.locator('.explore .tabs button').nth([0,0,1,0,2,0,1,2,1][i]).click()
+    t.click('[data-tool="'+str(i)+'"]')
    assert E("!!document.querySelector('.plusPanel')&&d.scrollWidth<=d.clientWidth+1"),(w,i,errors)
    if i==1:
     t.fill('#price','350000')

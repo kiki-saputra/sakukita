@@ -65,7 +65,7 @@ function forecast(){
 function storePlan(){
  const data=forecast(),name=$('#scenarioLabel').value.trim()
  if(!data)return
- if(!name)return alert('Isi nama skenario dulu.')
+ if(!name)return feedback('Isi nama skenario dulu.')
  const plans=db.plans??=[]
  const old=plans.find(p=>p.space===space&&p.name.toLowerCase()===name.toLowerCase())
  if(old&&!confirm('Perbarui skenario '+name+'?'))return
@@ -81,7 +81,7 @@ function removePlan(){
 function applyPlan(){
  if(!$('#salary').reportValidity())return
  const data=forecast()
- if(!data||!data.total||data.total>data.pay)return alert('Isi pengeluaran lebih dari nol dan tidak melebihi gaji.')
+ if(!data||!data.total||data.total>data.pay)return feedback('Isi pengeluaran lebih dari nol dan tidak melebihi gaji.')
  const totals=new Map()
  for(const i of data.items)if(i.amount)totals.set(i.cat,(totals.get(i.cat)||0)+i.amount)
  if(!confirm('Ganti budget '+label(month)+' menjadi '+money(data.total)+'?\n'+

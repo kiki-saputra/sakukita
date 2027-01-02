@@ -55,7 +55,7 @@ document.addEventListener('paste',e=>{
  const text=e.clipboardData.getData('text/plain').trim().replace(/^rp\.?\s*/i,'').replace(/\s/g,'')
  e.preventDefault()
  if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,00)?$/.test(text)&&!/^\d{1,3}(?:,\d{3})+(?:\.00)?$/.test(text)){
-  alert('Tempel nominal rupiah bulat, misalnya Rp 12.500.')
+  feedback('Tempel nominal rupiah bulat, misalnya Rp 12.500.')
   return
  }
  const digits=digitsOnly(text.replace(/[.,]00$/,''))

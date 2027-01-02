@@ -11,8 +11,7 @@ const studio=(()=>{
  function forecastLabel(value){
   return value===null?'Data belum cukup':money(value)
  }
- function metrics(){
-  const entries=rows()
+ function metrics(entries=rows()){
   const data=entries.filter(r=>r.date.slice(0,10)<=today)
   const income=sum(data,1),spent=sum(data),cap=inherited(db.limits)
   const balance=walletLedger().total
@@ -27,7 +26,7 @@ const studio=(()=>{
    next.setDate(+dayOf(stamp(next).slice(0,7),payday))
   }
   const days=Math.max(1,Math.round((next-now)/86400000))
-  const committed=month===current()?plus.beforePayday(stamp(next)):reserve
+  const committed=month===current()?plus.beforePayday(stamp(next),entries):reserve
   const safe=Math.max(0,Math.floor((Math.min(balance,cap?cap-spent:Infinity)-committed)/days))
   // Past payments are already reflected in balance. Reserve future costs once.
   const daily=data.filter(dailyExpense)
@@ -43,14 +42,15 @@ const studio=(()=>{
   while(dates.has(stamp(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
   return {income,spent,balance,cap,reserve,committed,score,safe,forecast,observed,streak,payday,days,next:stamp(next)}
  }
- function home(m=metrics()){
+ function home(m){
   if(db.hide)return '<button class="wide quick" onclick="studio.input()">✦ Catat cepat</button>'
+  m??=metrics()
   const live=month===current()
   return `<button class="wide quick" onclick="studio.input()"><span>✦　Catat cepat</span><small>Ketik atau bicara　›</small></button>
   <section class=pulse>
   <div class=row><em>${live?'Aman jajan hari ini':'Arus bersih'}</em><button class=link onclick="studio.story(0)">Wrapped ›</button></div>
   <button class=pulseValue onclick="studio.summary()">${money(live?m.safe:m.income-m.spent)} <span>›</span></button>
-  <small>${live?'Estimasi per hari hingga '+dateLabel(m.next):label(month)+' · berdasarkan catatan hingga hari ini'}</small>
+  <small>${live?'Hingga '+dateLabel(m.next):label(month)+' · berdasarkan catatan hingga hari ini'}</small>
   <div class=twins><div><small>${live?'Saldo sekarang':'Pemasukan'}</small><b id=liveBalance>${money(live?m.balance:m.income)}</b></div><div><small>${live?'Prediksi akhir bulan':'Pengeluaran'}</small><b>${live?forecastLabel(m.forecast):money(m.spent)}</b></div></div>
   <button class="wide insight" onclick="studio.summary()">✦　Saku Insight　·　${m.score==null?'Lihat rincian':'Skor '+m.score+'/100'}　›</button>
   </section>`
@@ -99,14 +99,6 @@ const studio=(()=>{
  function day(n,k){
   const date=month+'-'+dayOf(month,n)
   filters={from:date,until:date,flowKind:String(k)};page=1;render();scrollTo(0,0)
- }
- function ring(e){
-  const rect=e.currentTarget.getBoundingClientRect()
-  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
-  if(!e.detail||Math.hypot(x,y)<rect.width*.32)return reportEntries()
-  let angle=(Math.atan2(x,-y)/(2*Math.PI)+1)%1*100
-  const i=monthlyReport(rows()).ranked.findIndex(g=>(angle-=g.share)<=0)
-  reportEntries(i<0?undefined:i)
  }
  async function ask(body,status,done){
   if(!cloud.canScan()){status.textContent='Masuk ke Cloud dan hubungkan internet untuk memakai Gemini.';return}
@@ -201,8 +193,8 @@ const studio=(()=>{
    for(const r of batch){const key=matchKey(r);if(seen.has(key))dup=true;seen.add(key)}
    if(dup&&!confirm('Ada transaksi serupa. Tetap simpan?'))return
    for(const r of batch)db.rows.push({...r,id:uid()})
-   if(persist()){d.close();month=date.slice(0,7);go(1)}
+   if(persist()){d.close();month=date.slice(0,7);go(1);feedback(batch.length+" catatan tersimpan",true)}
   }
  }
- return {dailyExpense,ask,home,summary,story,heat,day,ring,input,metrics}
+ return {dailyExpense,ask,home,summary,story,heat,day,input,metrics}
 })()

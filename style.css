@@ -658,5 +658,11 @@ dialog.curtain::backdrop{background:var(--bg);backdrop-filter:none;opacity:1}
 @media(prefers-reduced-motion:no-preference){.toolsGrid button{transition:transform .15s}.toolsGrid button:active{transform:scale(.96)}.bars i{animation:riseBars .45s ease-out;transform-origin:bottom}@keyframes riseBars{from{transform:scaleY(.05)}}}
 #manualGoal[hidden]{display:none}
 .plusHome{padding:0}
-.plusPanel #thread{max-height:28vh;overflow:auto}
-.plusPanel #thread p{background:var(--card);border-radius:15px;padding:14px}
+.plusPanel #thread{height:clamp(150px,32dvh,360px);overflow:auto;overscroll-behavior:contain;overflow-anchor:none;padding:4px 2px}
+#thread p{width:fit-content;max-width:91%;margin:8px 0;padding:12px 15px;border-radius:18px 18px 18px 4px;background:var(--card);white-space:pre-wrap;line-height:1.5}
+#thread .mine{margin-left:auto;background:var(--blue);color:#101723;border-radius:18px 18px 4px 18px}
+#thread .chatError{border:1px dashed var(--detail)}
+#question{min-height:62px;height:68px;margin:10px 0}
+#thread .typing:after{content:' • • •';color:var(--detail)}
+@media(prefers-reduced-motion:no-preference){#thread .typing:after{animation:sakuWait .7s infinite alternate}@keyframes sakuWait{to{opacity:.25}}}
+.pulse .insight{scroll-margin-block:90px 120px}

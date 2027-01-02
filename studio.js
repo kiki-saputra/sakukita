@@ -112,16 +112,20 @@ const studio=(()=>{
   if(!cloud.canScan()){status.textContent='Masuk ke Cloud dan hubungkan internet untuk memakai Gemini.';return}
   const key=cloud.scanKey(),control=new AbortController()
   const timeout=setTimeout(()=>control.abort(),35000)
-  const cancel=()=>control.abort()
+  const cancel=()=>{if(!d.open||!status.isConnected)control.abort()}
   d.addEventListener('close',cancel,{once:true})
   status.textContent='Menunggu Gemini…'
   const button=body.task==='input'?$('#aiDraft'):$('#consult')
   if(button)button.disabled=true
   try{
-   const reply=await cloud.scan(body,control.signal)
+   const reply=await Promise.race([cloud.scan(body,control.signal),new Promise((_,reject)=>{
+    control.signal.addEventListener('abort',()=>reject(Error('TIMEOUT')),{once:true})
+   })])
    if(status.isConnected&&d.open&&!appLock.locked&&key===cloud.scanKey()&&!control.signal.aborted)done(reply)
   }catch(error){
-   status.textContent=['IMAGE','REQUEST'].includes(error.message)?'Fungsi Gemini perlu diperbarui di Supabase.':scanProblem(error)
+   status.textContent=body.task==='question'&&error.message==='PROVIDER'?'Gemini sedang bermasalah. Coba kirim lagi sebentar lagi.':
+    body.task==='question'&&error.message==='TIMEOUT'?'Waktu tunggu habis. Coba kirim lagi.':
+    ['IMAGE','REQUEST'].includes(error.message)?'Fungsi Gemini perlu diperbarui di Supabase.':scanProblem(error)
   }finally{clearTimeout(timeout);d.removeEventListener('close',cancel);if(button)button.disabled=false}
  }
  function parse(text){

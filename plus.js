@@ -23,20 +23,78 @@ const plus=(()=>{
  function show(title,html){
   pop(title,'<button class=link onclick="plus.open()">‹ Jelajah Saku</button><div class=plusPanel>'+html+'</div>')
  }
- function chat(){
-  const m=studio.metrics()
-  show('Tanya Saku',`<em>${label(month)} · arus bersih</em><h2>${money(m.income-m.spent)}</h2>
-  <div id=thread aria-live=polite></div><label>Pertanyaan<textarea maxlength=320 id=question placeholder="Bagaimana cara menekan pengeluaran?"></textarea></label>
-  <small>Setiap kali kamu setuju, pertanyaan ini, total pemasukan, pengeluaran hingga hari ini dan budget bulan pilihan dikirim lewat Supabase ke Google Gemini. Jangan tulis data pribadi. Cek kembali saran AI.</small>
-  <button class="wide cta" id=consult>Setuju & tanya Gemini</button><button class=wide onclick="plus.buy()">Simulasikan pembelian</button>`)
-  $('#consult').onclick=()=>{
-   const q=$('#question').value.trim()
-   if(!q)return $('#question').focus()
-   const thread=$('#thread')
-   thread.insertAdjacentHTML('beforeend','<b>'+esc(q)+'</b><p></p>')
-   const answer=thread.lastElementChild
-   $('#question').value=''
-   studio.ask({task:'question',text:q,income:m.income,spent:m.spent,cap:m.cap||0},answer,r=>answer.textContent=r.tip)
+ // In-memory only. General and personal chats never share context.
+ let session
+ function chat(personal=false){
+  const owner=JSON.stringify([cloud.scanKey(),space,month])
+  if(session?.owner!==owner)session={owner,general:[],personal:[]}
+  const turns=personal?session.personal:session.general
+  const m=personal?studio.metrics():null
+  show('Tanya Saku',`<div class="row tabs">
+   <button class="${personal?'':'active'}" id=general>Umum</button>
+   <button class="${personal?'active':''}" id=personal>Keuanganku</button></div>
+   <div class=row><small>${personal?label(month)+' · '+(space?'Keluarga':'Pribadi'):'Tanpa data catatan'}</small>
+   <button class=link id=clearChat>Hapus obrolan</button></div>
+   <div id=thread role=log aria-label="Percakapan" tabindex=0></div>
+   <textarea rows=2 maxlength=320 id=question aria-label="Pertanyaan" placeholder="Tulis pertanyaanmu…" autocomplete=off></textarea>
+   <small>Yang dikirim ke Google Gemini via Supabase saat kamu setuju hanya pertanyaan dan hingga 4 tanya jawab terakhir di tab ini${personal?', beserta bulan, tanggal hari ini, total pemasukan, pengeluaran dan budget':''}. Hindari data pribadi.</small>
+   <button class="wide cta" id=consult>Setuju & kirim ↑</button>
+   <button class="wide link" id=simulate>Simulasikan pembelian</button>`)
+  const thread=$('#thread'),input=$('#question'),send=$('#consult'),clear=$('#clearChat')
+  const tabs=[$('#general'),$('#personal')]
+  tabs.forEach((button,i)=>button.onclick=()=>{if(!!i!==personal)chat(!!i)})
+  $('#simulate').onclick=()=>buy()
+  function bubble(text,kind){
+   const p=document.createElement('p')
+   p.className=kind
+   p.textContent=text
+   thread.append(p)
+   return p
+  }
+  function draw(){
+   thread.replaceChildren()
+   if(!turns.length)bubble(personal?'Mau cek pengeluaran atau susun budget bulan ini?':'Mau bahas dana darurat, investasi, atau simulasi kalau punya Rp100 juta?','answer')
+   for(const turn of turns){
+    bubble(turn.q,'mine')
+    bubble(turn.a,'answer')
+   }
+   thread.scrollTop=thread.scrollHeight
+  }
+  draw()
+  clear.onclick=()=>{turns.length=0;input.value='';draw()}
+  send.onclick=async()=>{
+   const q=input.value.trim()
+   if(!q)return input.focus()
+   if(send.disabled)return
+   if(owner!==JSON.stringify([cloud.scanKey(),space,month]))return chat()
+   const body={task:'question',text:q,history:turns.slice(-4)}
+   if(personal)Object.assign(body,{month,today,income:m.income,spent:m.spent,cap:m.cap||0})
+   if(!turns.length)thread.replaceChildren()
+   bubble(q,'mine')
+   const answer=bubble('','typing')
+   input.value=''
+   const controls=[clear,...tabs,$('#simulate')]
+   controls.forEach(b=>b.disabled=true)
+   let ok=false
+   const reveal=()=>{thread.scrollTop=thread.scrollHeight-thread.clientHeight-Math.max(0,answer.offsetHeight-thread.clientHeight)}
+   try{
+    const pending=studio.ask(body,answer,r=>{
+     if(typeof r?.tip!=='string'||!r.tip.trim())throw Error('RESPONSE')
+     answer.textContent=r.tip.trim()
+     turns.push({q,a:answer.textContent})
+     if(turns.length>20)turns.shift()
+     ok=true
+    })
+    reveal()
+    await pending
+   }finally{
+    if(thread.isConnected){
+     controls.forEach(b=>b.disabled=false)
+     if(!ok&&!input.value)input.value=q
+     answer.className=ok?'answer':'chatError'
+     reveal()
+    }
+   }
   }
  }
  function current(action){

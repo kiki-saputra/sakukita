@@ -28,6 +28,8 @@ Di komputer tepercaya dengan Python, Pillow, font DejaVu Sans Mono dan variabel 
 
 Perintah `python tools/models.py --test ID_MODEL_A ID_MODEL_B` mengirim tiga permintaan per model ke Google dan dapat memakai kuota berbayar. Alat ini memeriksa tanggal, empat harga dan total dari struk fiktif yang sama. Median hanya mencakup hasil yang tepat. Pengukuran langsung ini belum mencakup latensi Supabase atau variasi foto nyata. Alat tidak mengubah model aktif.
 
-## Tanya Saku (v47)
+## Tanya Saku (v48)
 
-Perbarui fungsi `scan-receipt` dengan `supabase/functions/scan-receipt/index.ts` sebelum memakai Tanya Saku. Pengaturan akses akun tetap berlaku. Setelah persetujuan pada setiap pertanyaan, aplikasi mengirim pertanyaan (maksimal 320 karakter), total masuk, total keluar dan budget bulan pilihan. Tidak ada riwayat percakapan yang diteruskan. Respons Gemini berupa saran teks dan tidak dapat menulis transaksi. Perhitungan batas harian dan simulasi tetap berjalan di perangkat.
+Perbarui fungsi `scan-receipt` dengan `supabase/functions/scan-receipt/index.ts` sebelum menerbitkan antarmuka v48. Fungsi baru tetap menerima permintaan v47. Pengaturan akses akun tetap berlaku.
+
+Setiap pengiriman meneruskan pertanyaan (maksimal 320 karakter) dan hingga empat pasangan pesan terakhir dalam tab yang sama. Umum tidak mengambil catatan. Keuanganku menambahkan bulan, tanggal hari ini, total masuk, total keluar dan budget bulan pilihan. Riwayat di memori dibatasi 20 pasangan per tab dan direset saat memuat ulang. Hapus obrolan membersihkan tab aktif di aplikasi. Kebijakan penyedia tetap berlaku untuk pesan yang telah dikirim. Respons tidak dapat menulis transaksi.

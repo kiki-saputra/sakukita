@@ -94,7 +94,7 @@ function applyPlan(){
 }
 
 function purchasePlan(){
- const history=rows(''),balance=totalOpening()+sum(history,1)-sum(history)
+ const history=rows(''),balance=walletLedger().total
  const now=new Date(today+'T12:00'),end=new Date(now.getFullYear(),now.getMonth()+1,1,12)
  const days=new Date(end-86400000).getDate()-now.getDate()
  const average=sum(history.filter(r=>r.date.startsWith(today.slice(0,7))&&!r.payment))/now.getDate()

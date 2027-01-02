@@ -174,14 +174,14 @@ if(page===4){
  try{main.insertAdjacentHTML('beforeend',studio.heat(a))}catch(error){console.error(error)}
 }
 if(page===5&&!salaryTab){
- const historyRows=rows('')
+ const ledger=walletLedger(budgetCutoff())
  const dueDays=new Set(bills().map(b=>b.day))
  const fold=(id,title,summary,html)=>`<details class=fold id="${id}" ${expanded.has(id)?'open':''}><summary><span>${title}<small>${summary}</small></span></summary>${html}</details>`
  const loans=(db.loans||[]).filter(l=>l.space===space)
  const goals=(db.goals||[]).filter(g=>g.space===space)
- main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(today)}</em><div class="big walletTotal">${money(totalOpening()+sum(historyRows,1)-sum(historyRows))}</div><small>Saldo awal dan transaksi semua bulan sampai hari ini.</small>
- <button class="wide" onclick="walletHistory()">Rincian saldo</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>
- ${fold('walletFold','Dompet',pockets().length+' dompet · transfer dan saldo awal',pocketPanel())}
+ main.innerHTML=tabs(["Budget aktual","Simulasi gaji"],salaryTab,"showSalary")+`<h1>Uang <i>kamu.</i></h1><div class=paper><em class=asOf>Saldo sampai ${dateLabel(ledger.until)}</em><div class="big walletTotal">${money(ledger.total)}</div><small>${ledger.wallets.some(w=>w.start)?'Mengikuti saldo awal terbaru tiap dompet.':'Saldo dasar dan seluruh transaksi sampai tanggal di atas.'}</small>
+ <button class="wide" id=setMonthly onclick="monthlyOpening()">Saldo awal · ${label(month)}</button><button class="wide" onclick="walletHistory()">Rincian saldo</button></div><section><h2>Budget ${label(month)}</h2>${budget}</section>
+ ${fold('walletFold','Dompet',pockets().length+' dompet · transfer dan saldo awal',pocketPanel(ledger))}
  ${fold('loanFold','Utang & piutang',loans.length?loans.length+' catatan':'Catat pinjaman atau pembayaran',loanPanel())}
  ${fold('goalFold','Target tabungan',goals.length?goals.length+' target':'Buat target pertama',goalsPanel())}
  <section><h2 id=calendar>Kalender tagihan</h2><div class=grid style="grid-template-columns:repeat(7,1fr)">${Array.from('SSRKJSM',x=>'<small>'+x+'</small>').join('')}${'<span></span>'.repeat((new Date(month+'-01T12:00').getDay()+6)%7)}${Array.from({length:Number(dayOf(month,31))},(_,i)=>'<button style="padding:9px 0;font-size:14px" class="'+(dueDays.has(i+1)?'yellow':'')+'" onclick="bill('+(i+1)+')">'+(i+1)+'</button>').join('')}</div><small>Ketuk tanggal untuk menambahkan tagihan.</small>${billList()}</section>`
@@ -212,7 +212,7 @@ function stats(i){filter=i;render()}
 function breakdown(k){let m=new Map;for(let r of rows())if(r.kind===k)m.set(r.cat,(m.get(r.cat)||0)+r.amount);return '<section><h2>Rincian '+(k?'pemasukan':'pengeluaran')+'</h2>'+([...m].sort((a,b)=>b[1]-a[1]).map(([c,n])=>esc(c)+' · '+money(n)+'<progress max="'+sum(rows(),k)+'" value="'+n+'"></progress>').join('')||'Belum ada data.')+'</section>'}
 function distribution(){pop('Habisnya ke mana?',breakdown(0))}
 function number(title,n,fn){pop(title,'<form><input type=text inputmode="numeric" data-rp required data-min=0 value="'+n+'" name="sk-app1" autocomplete="off" spellcheck="false" autocorrect="off"><button class="cta wide">Simpan</button></form>');$('dialog form').onsubmit=e=>{e.preventDefault();fn(rupiahValue(e.target[0]));d.close();save()}}
-function wallet(){number('Saldo awal Tunai',db.wallet[space],v=>db.wallet[space]=v)}
+function wallet(){number('Saldo dasar Tunai sebelum patokan bulanan',db.wallet[space],v=>db.wallet[space]=v)}
 function split(){pop('Bagi tagihan','<label>Total tagihan<input id=total type=text inputmode="numeric" data-rp data-min=1 name="sk-total" autocomplete="off" spellcheck="false" autocorrect="off"></label><label>Jumlah orang<input id=count type=number value=2 min=1 name="sk-count" autocomplete="off" spellcheck="false" autocorrect="off"></label><div id=share></div>');d.oninput=()=>{if(!$('#total'))return;let n=+$('#count').value,t=rupiahValue($('#total'));$('#share').textContent=n>0&&t>0&&Number.isInteger(n)&&Number.isInteger(t)?money(Math.floor(t/n))+' per orang. '+t%n+' orang pertama tambah Rp 1.':''}}
 function add(){pop('Mau catat apa?','<button class=wide onclick="studio.input()">✦ Catat cepat · teks & suara</button><button class="wide feature cta" onclick="edit()">− <b>Pengeluaran</b>Belanja, makan, transport</button><button class="wide feature" onclick="edit(0,1)">＋ <b>Pendapatan</b>Gaji, tips, bonus</button><button class="wide" onclick="transferForm()">⇄ Transfer antar dompet</button>')}
 function choose(i,expanded=false){
@@ -453,12 +453,15 @@ function goalEdit(id){
  }
 }
 function walletHistory(){
- const history=rows('')
- pop('Rincian saldo',`<p>Saldo awal · ${money(totalOpening())}</p>
- <p>Pemasukan · ${money(sum(history,1))}</p>
+ const {wallets,history,total,until}=walletLedger(budgetCutoff())
+ const moved=wallets.reduce((s,w)=>s+w.netTransfers,0)
+ pop('Rincian saldo',`<small>Sampai ${dateLabel(until)}</small>
+ ${wallets.map(w=>`<p>${esc(w.name)} · ${money(w.balance)}<small>Saldo awal ${w.start?label(w.start):'dasar'} · ${money(w.opening)}</small></p>`).join('')}
+ <hr><p>Pemasukan · ${money(sum(history,1))}</p>
  <p>Pengeluaran · ${money(sum(history))}</p>
- <strong>Saldo · ${money(totalOpening()+sum(history,1)-sum(history))}</strong>
- <hr><small>Semua bulan sampai ${dateLabel(today)} · ${history.length} catatan</small>
+ ${moved?'<p>Transfer bersih · '+money(moved)+'</p><small>Tanggal saldo awal tiap dompet bisa berbeda.</small>':''}
+ <strong>Saldo · ${money(total)}</strong>
+ <hr><small>${history.length} catatan yang memengaruhi saldo</small>
  ${history.length?list(history):'<p>Belum ada transaksi.</p>'}`)
 }
 let filters={}

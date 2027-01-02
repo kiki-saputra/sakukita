@@ -15,7 +15,7 @@ const studio=(()=>{
   const entries=rows()
   const data=entries.filter(r=>r.date.slice(0,10)<=today)
   const income=sum(data,1),spent=sum(data),cap=inherited(db.limits)
-  const balance=[...walletBalances().values()].reduce((n,x)=>n+x,0)
+  const balance=walletLedger().total
   const unpaid=bills().filter(b=>!b.paid).reduce((n,b)=>n+b.amount,0)
   const day=+today.slice(-2),left=Number(dayOf(month,31))-day
   const future=sum(entries.filter(r=>r.date.slice(0,10)>today))
